@@ -331,61 +331,6 @@ ipcMain.handle('set-power-blocker', (_, enable) => {
   return { active: powerBlockerId !== null }
 })
 
-// 🔹 Display da cozinha
-let kitchenWindow = null
-
-ipcMain.handle('open-kitchen-display', () => {
-  if (kitchenWindow && !kitchenWindow.isDestroyed()) {
-    kitchenWindow.focus()
-    return { success: true, alreadyOpen: true }
-  }
-
-  kitchenWindow = new BrowserWindow({
-    width: 1280,
-    height: 800,
-    title: 'Cozinha — NexFood',
-    icon: path.join(__dirname, '../public/logo.png'),
-    webPreferences: {
-      nodeIntegration: false,
-      contextIsolation: true,
-      preload: path.join(__dirname, 'preload.cjs'),
-    },
-    backgroundColor: '#111827',
-    show: false,
-  })
-
-  const isDev = process.env.NODE_ENV === 'development'
-  const url = isDev
-    ? 'http://localhost:5175/#/kitchen'
-    : `file://${path.join(__dirname, '../dist/index.html')}#/kitchen`
-
-  kitchenWindow.loadURL(url)
-  // Mesmo cuidado da janela principal: sem 'ready-to-show', mostra quando a página termina de carregar
-  let cozinhaMostrada = false
-  const mostrarCozinha = () => {
-    if (cozinhaMostrada || !kitchenWindow || kitchenWindow.isDestroyed()) return
-    cozinhaMostrada = true
-    kitchenWindow.show()
-    kitchenWindow.setFullScreen(true)
-  }
-  kitchenWindow.once('ready-to-show', mostrarCozinha)
-  kitchenWindow.webContents.once('did-finish-load', () => setTimeout(mostrarCozinha, 300))
-  setTimeout(mostrarCozinha, 5000)
-  kitchenWindow.webContents.on('did-finish-load', () => {
-  mainWindow?.webContents.send('kitchen-ready')
-})
-  kitchenWindow.on('closed', () => { kitchenWindow = null })
-
-  return { success: true }
-})
-
-// Recebe pedidos do renderer principal e repassa para a janela da cozinha
-ipcMain.on('push-kitchen-orders', (_, orders) => {
-  if (kitchenWindow && !kitchenWindow.isDestroyed()) {
-    kitchenWindow.webContents.send('kitchen-orders', orders)
-  }
-})
-
 // 🔹 Notificações
 ipcMain.handle('get-hostname', () => os.hostname())
 

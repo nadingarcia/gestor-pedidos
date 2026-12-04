@@ -14,13 +14,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   setPowerBlocker: (enable) => ipcRenderer.invoke('set-power-blocker', enable),
 
-  openKitchenDisplay: () => ipcRenderer.invoke('open-kitchen-display'),
-  pushKitchenOrders: (orders) => ipcRenderer.send('push-kitchen-orders', orders),
-  onKitchenOrders: (cb) => ipcRenderer.on('kitchen-orders', (_, orders) => cb(orders)),
-  offKitchenOrders: () => ipcRenderer.removeAllListeners('kitchen-orders'),
-  onKitchenReady: (cb) => ipcRenderer.on('kitchen-ready', () => cb()),
-  offKitchenReady: () => ipcRenderer.removeAllListeners('kitchen-ready'),
-
   // Notificações
   sendNotification: (title, body) => ipcRenderer.invoke('send-notification', { title, body }),
   onUpdateAvailable: (cb) => ipcRenderer.on('update_available', (_, info) => cb(info)),

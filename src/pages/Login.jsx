@@ -121,8 +121,9 @@ export default function Login() {
 
       if (!response.ok) {
         throw new Error(
-          response.status === 401 
-            ? 'Telefone ou senha incorretos.' 
+          // 401 traz "restam N tentativas" e 429 o tempo de bloqueio: mostrar a frase do servidor.
+          [401, 429].includes(response.status)
+            ? (data.message || 'Telefone ou senha incorretos.')
             : 'Erro ao conectar. Tente novamente.'
         )
       }
@@ -226,9 +227,9 @@ export default function Login() {
         colors: 'bg-purple-50 border-purple-200 text-purple-600'
       },
       {
-        icon: 'fa-tv',
-        title: 'Display de cozinha',
-        desc: 'Segunda tela via HDMI. Cozinheiro vê os pedidos sem perguntar nada ao caixa.',
+        icon: 'fa-store',
+        title: 'Loja e painel à mão',
+        desc: 'Abra, pause ou feche a loja e entre no painel sem sair do gestor.',
         colors: 'bg-blue-50 border-blue-200 text-blue-600'
       },
       {

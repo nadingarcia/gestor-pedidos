@@ -1,6 +1,6 @@
 # Gestor de Pedidos NexFood
 
-Aplicativo desktop/web para operação de pedidos de restaurantes no ecossistema NexFood. A tela principal organiza os pedidos em Kanban, envia pedidos para a cozinha, imprime cupons térmicos, notifica o cliente pelo NexBot e ajuda a operação de entrega com motoboy próprio.
+Aplicativo desktop/web para operação de pedidos de restaurantes no ecossistema NexFood. A tela principal organiza os pedidos em Kanban, imprime cupons térmicos, notifica o cliente pelo NexBot e ajuda a operação de entrega com motoboy próprio.
 
 ## Funcionalidades
 
@@ -25,15 +25,6 @@ Aplicativo desktop/web para operação de pedidos de restaurantes no ecossistema
 - Cupom de teste.
 - Ajuste de fonte e opção de negrito para compatibilidade com impressoras térmicas.
 - Etiquetas de sacola com quantidade configurável por pedido.
-
-### Cozinha
-
-- Display de cozinha em janela separada.
-- Envio automático dos pedidos `Em preparação` para a tela da cozinha.
-- Agrupamento por tipo de preparo.
-- Modo "somente cozinha" para ocultar informações comerciais.
-- Marcação local de itens prontos.
-- Janela em tela cheia ao abrir pelo Electron.
 
 ### Entrega
 
@@ -64,7 +55,6 @@ Aplicativo desktop/web para operação de pedidos de restaurantes no ecossistema
 
 - `/login`: autenticação do restaurante.
 - `/pedidos`: painel principal protegido por token.
-- `/kitchen`: display da cozinha.
 
 ## Pré-requisitos
 
@@ -154,7 +144,6 @@ gestor-pedidos/
 │   │   ├── useNexBotStatus.jsx
 │   │   └── useOrderClustering.jsx
 │   ├── pages/
-│   │   ├── KitchenDisplay.jsx
 │   │   ├── Login.jsx
 │   │   └── OrderManager.jsx
 │   ├── utils/

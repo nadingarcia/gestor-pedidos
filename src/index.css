@@ -304,3 +304,15 @@ a:focus-visible {
   from { transform: scaleX(1); }
   to { transform: scaleX(0); }
 }
+
+/* Cartão do pedido: a linha de cima (nº · hora · tempo · total) nunca passa da borda.
+   Quando o cartão aperta (aceite manual, 2 cartões lado a lado, tela pequena), a hora sai primeiro (está no
+   detalhe) e, no limite, o "· atrasado" (a cor e a borda vermelhas continuam). */
+.cartao-pedido { container-type: inline-size; }
+@container (max-width: 300px) { .cartao-hora { display: none; } }
+@container (max-width: 230px) { .cartao-atraso-txt { display: none; } }
+/* Cartão estreitíssimo (aceite manual em ~800 px): nº e total não cabem juntos; o total desce inteiro */
+@container (max-width: 170px) {
+  .cartao-linha1 { flex-wrap: wrap; row-gap: 2px; }
+  .cartao-total { margin-left: 0; padding-left: 0; flex-basis: 100%; }
+}

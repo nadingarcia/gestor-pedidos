@@ -15,7 +15,9 @@ import { useOrderClustering } from '@hooks/useOrderClustering'
 import { ClusterFloatingCard } from '../components/ClusterFloatingCard'
 import { useNexBotStatus } from '@hooks/useNexBotStatus'
 import { apiFetch, API_PRINCIPAL, usandoServidorReserva, aoMudarServidor } from '../utils/apiFetch'
-import { resolverStatusLoja, proximaTrocaStatusLoja } from '../utils/statusLoja'
+import { resolverStatusLoja, proximaTrocaStatusLoja, abertaPeloHorario } from '../utils/statusLoja'
+import NavLateral from '../components/NavLateral'
+import StatusLojaMenu from '../components/StatusLojaMenu'
 import { conectarCanal } from '../utils/tempoReal'
 import { RespostaChamado } from '../components/RespostaChamado'
 import { getNomeComputador, getNomeDoSistema, salvarNomeComputador } from '../utils/gestorIdentidade'
@@ -836,7 +838,27 @@ export default function OrderManager() {
   const [printers, setPrinters] = useState([])
   const [loadingOrderId, setLoadingOrderId] = useState(null)
   const [isFullScreen, setIsFullScreen] = useState(false)
-  const [finishedColumnCollapsed, setFinishedColumnCollapsed] = useState(false)
+  // Aceite manual em janela estreita (< 1100 px): 4 colunas não cabem; o quadro mostra uma etapa por vez, em abas
+  const [larguraJanela, setLarguraJanela] = useState(() => window.innerWidth)
+  const [abaEscolhida, setAbaEscolhida] = useState(null) // null: o gestor escolhe (Novos se houver, senão Preparo)
+  useEffect(() => {
+    const medir = () => setLarguraJanela(window.innerWidth)
+    window.addEventListener('resize', medir)
+    return () => window.removeEventListener('resize', medir)
+  }, [])
+
+  // Em tela pequena (até 1279 px) "Finalizados" começa recolhida: a largura vai para as colunas de trabalho
+  const [finishedColumnCollapsed, setFinishedColumnCollapsed] = useState(() => window.innerWidth < 1280)
+  useEffect(() => {
+    let pequena = window.innerWidth < 1280
+    const aoRedimensionar = () => {
+      const agora = window.innerWidth < 1280
+      if (agora && !pequena) setFinishedColumnCollapsed(true) // só recolhe ao diminuir; abrir fica com o usuário
+      pequena = agora
+    }
+    window.addEventListener('resize', aoRedimensionar)
+    return () => window.removeEventListener('resize', aoRedimensionar)
+  }, [])
   const [visibleClusters, setVisibleClusters] = useState([])
   const [bagLabelTarget, setBagLabelTarget] = useState(null)
   const [isFromCache, setIsFromCache] = useState(false)
@@ -1147,16 +1169,6 @@ useEffect(() => {
     electronAPI.setPowerBlocker(true)
     return () => { electronAPI.setPowerBlocker(false) }
   }, [])
-
-  useEffect(() => {
-  if (!electronAPI.isElectron()) return
-  electronAPI.onKitchenReady(() => {
-    electronAPI.pushKitchenOrders(
-      pedidos.filter(p => p.status === 'Em preparação')
-    )
-  })
-  return () => electronAPI.offKitchenReady()
-}, [pedidos])
 
   // ── Carregar impressoras disponíveis (Electron only) ──────────────────────
   useEffect(() => {
@@ -1531,11 +1543,6 @@ const handlePrintBagLabels = useCallback(
 
       setPedidos(pedidosConfirmados)
 
-      // Empurra pedidos em preparação para a janela da cozinha
-      electronAPI.pushKitchenOrders(
-        pedidosConfirmados.filter(p => p.status === 'Em preparação')
-      )
-      
       // Registra timestamp para o indicador "Atualizado há Xs"
       setLastUpdated(Date.now())
       setSemAtualizar(false)
@@ -2079,6 +2086,39 @@ const handlePrintBagLabels = useCallback(
     }
   }, [])
 
+  // ── Abrir / pausar / fechar a loja (mesma rota do painel) ────────────────
+  // Ajuste rápido: grava na hora e o aviso oferece "Desfazer" para o modo anterior.
+  const alterarStatusLoja = useCallback(async (modo, minutesPausa, desfazendo = false) => {
+    const anterior = lojaInfo?.statusLoja || { modo: 'auto' }
+    try {
+      const res = await apiFetch(`${API_PRINCIPAL}/api/restaurante/status-loja`, {
+        method: 'PATCH',
+        body: JSON.stringify({ modo, minutesPausa }),
+      })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = await res.json().catch(() => ({}))
+      setLojaInfo(prev => ({ ...(prev || { horarios: [] }), statusLoja: data.statusLoja || { modo, pausaAte: null } }))
+      if (!desfazendo) {
+        const texto = modo === 'auto' ? 'A loja voltou a seguir o horário.'
+          : modo === 'pausado' ? `Loja pausada por ${minutesPausa >= 60 ? `${minutesPausa / 60} h` : `${minutesPausa} min`}. Clientes não conseguem pedir até lá.`
+          : modo === 'fechado' ? 'Loja fechada. Ela não abre sozinha: volte aqui para abrir.'
+          : 'Loja aberta agora, mesmo fora do horário.'
+        const restante = anterior.modo === 'pausado' && anterior.pausaAte
+          ? Math.max(1, Math.round((new Date(anterior.pausaAte) - Date.now()) / 60000))
+          : undefined
+        const modoAnterior = anterior.modo === 'pausado' && !restante ? 'auto' : (anterior.modo || 'auto')
+        addToast(texto, modo === 'fechado' ? 'warning' : 'success', 8000, {
+          label: 'Desfazer',
+          onClick: () => alterarStatusLoja(modoAnterior, restante, true),
+        })
+      }
+      return true
+    } catch {
+      addToast('Não foi possível mudar a loja. Confira a internet e tente de novo.', 'error', 8000)
+      return false
+    }
+  }, [addToast, lojaInfo])
+
   const advanceCluster = useCallback(
     async (clusterId) => {
       const clusterOrders = pedidosComClusters.filter(
@@ -2245,61 +2285,51 @@ const handlePrintBagLabels = useCallback(
   // Alarme do NexBot sobre um pedido: dá para responder ao cliente daqui e o aviso fica preso ao cartão
   const chamadoComAviso = Boolean(chamado?.doNexBot && chamado.pedidoId)
 
+  // Busca que acha um pedido entregue abre "Finalizados" (senão o resultado contaria e ficaria escondido)
+  const modoAbas = !settings.aceitarAutomatico && larguraJanela < 1100
+  const finalizadosRecolhida = !modoAbas && finishedColumnCollapsed && !(searchQuery.trim() && columns.concluido.length > 0)
+  // Nas abas só a etapa escolhida aparece, na largura toda (2 cartões por linha quando couber)
+  const abaAtiva = abaEscolhida || (columns.pendente.length ? 'pendente' : 'preparo')
+  const colunaFlex = (chave, normal) => (modoAbas ? (abaAtiva === chave ? 'grow shrink basis-0' : 'hidden') : normal)
+  const larguraCartoes = (normal) => (modoAbas ? 'abas' : normal)
+  const ABAS = [
+    { chave: 'pendente', nome: 'Novos', total: columns.pendente.length, icone: 'fa-bell' },
+    { chave: 'preparo', nome: 'Em preparação', total: columns.preparo.length, icone: 'fa-fire' },
+    { chave: 'entrega', nome: 'Em entrega', total: columns.entrega.length, icone: 'fa-shipping-fast' },
+    { chave: 'concluido', nome: 'Finalizados', total: columns.concluido.length, icone: 'fa-check-circle' },
+  ]
+
   // ── RENDER ────────────────────────────────────────────────────────────────
   return (
     <TickProvider prazoEntrega={prazoEntrega}>
-      <div className="h-screen overflow-hidden bg-white text-gray-900 flex flex-col">
+      <div className="h-screen overflow-hidden bg-white text-gray-900 flex">
+        <NavLateral
+          configAberta={showSettings}
+          onConfiguracoes={() => setShowSettings(v => !v)}
+          configButtonRef={settingsButtonRef}
+          onAtualizar={fetchPedidos}
+          telaCheia={isFullScreen}
+          onTelaCheia={toggleFullScreen}
+        />
+      <div className="flex-1 min-w-0 flex flex-col">
 
         {/* ── Header ─────────────────────────────────────────────────────── */}
         <header className="sticky top-0 z-30 bg-white border-b border-gray-200 shadow-sm shrink-0">
           <div className="w-full px-4 py-3 flex items-center justify-between gap-4">
 
-            {/* Logo + título */}
-            <div className="flex items-center gap-4">
-              <div
-                className="w-10 h-10 rounded-lg bg-[#7c3aed] flex items-center justify-center shadow-sm"
-                aria-hidden="true"
-              >
-                <SimboloNexfood className="h-5 w-6 text-white" />
-              </div>
-              <div>
-                <h1 className="text-xl font-bold text-gray-900 leading-tight">
-                  Gestor de Pedidos
+            {/* Nome da loja + status (o cliente vê assim) + conexão do gestor */}
+            <div className="flex items-center gap-4 min-w-0">
+              <div className="min-w-0">
+                <h1 className="text-lg font-bold text-gray-900 leading-tight truncate max-w-[180px] xl:max-w-[280px]" title={accountInfo.restaurante}>
+                  {accountInfo.restaurante || 'Gestor de Pedidos'}
                 </h1>
-                {/* Duas informações diferentes, antes misturadas em "Loja Online" (que só media a internet):
-                    1) a loja como o cliente vê no app (aberta/fechada/pausada, pelo horário ou manual do painel);
-                    2) a conexão do gestor (internet, servidor reserva, última atualização). */}
-                <div className="flex items-center gap-2 text-sm">
-                {statusLoja && (
-                  <span
-                    className={`inline-flex items-center gap-1.5 font-semibold ${
-                      statusLoja.estado === 'aberta' ? 'text-emerald-700'
-                        : statusLoja.estado === 'pausada' ? 'text-orange-600'
-                        : 'text-gray-500'
-                    }`}
-                    title={statusLoja.manual
-                      ? 'Como os clientes veem a loja no app agora (definido manualmente no painel)'
-                      : 'Como os clientes veem a loja no app agora (pelo horário de funcionamento)'}
-                    aria-live="polite"
-                  >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        statusLoja.estado === 'aberta' ? 'bg-emerald-500'
-                          : statusLoja.estado === 'pausada' ? 'bg-orange-500'
-                          : 'bg-gray-400'
-                      }`}
-                      aria-hidden="true"
-                    />
-                    {statusLoja.estado === 'aberta' && 'Loja aberta'}
-                    {statusLoja.estado === 'fechada' && 'Loja fechada'}
-                    {statusLoja.estado === 'pausada' && (statusLoja.pausaAte
-                      ? `Pausada até ${statusLoja.pausaAte.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
-                      : 'Loja pausada')}
-                    {statusLoja.manual && statusLoja.estado !== 'pausada' && (
-                      <span className="text-[10px] font-bold uppercase tracking-wide text-gray-400">manual</span>
-                    )}
-                  </span>
-                )}
+                <div className="mt-1 flex items-center gap-2 text-sm">
+                <StatusLojaMenu
+                  statusLoja={statusLoja}
+                  modo={lojaInfo?.statusLoja?.modo}
+                  horarios={lojaInfo?.horarios}
+                  onAlterar={alterarStatusLoja}
+                />
                 {isOnline ? (
                   <>
                     {/* Prioridade: pedidos parados (nem o principal nem a reserva responderam) > reserva em uso */}
@@ -2331,14 +2361,14 @@ const handlePrintBagLabels = useCallback(
                         Ao vivo
                         {computadoresOnline > 1 && papel && (
                           <span
-                            className={`ml-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                            className={`ml-1 rounded-full px-2 py-0.5 text-xs font-bold ${
                               papel === 'principal' ? 'bg-violet-100 text-violet-700' : 'bg-gray-100 text-gray-600'
                             }`}
                             title={papel === 'principal'
                               ? 'Há outro Gestor aberto. Este é o principal: aceita e imprime sozinho.'
                               : 'Há outro Gestor aberto e ele é o principal. Este só acompanha: não aceita nem imprime sozinho.'}
                           >
-                            {papel === 'principal' ? 'Principal' : 'Só acompanhando'}
+                            {papel === 'principal' ? 'PC principal' : 'PC secundário'}
                           </span>
                         )}
                       </span>
@@ -2369,14 +2399,14 @@ const handlePrintBagLabels = useCallback(
             </div>
 
             {/* Barra de busca desktop */}
-            <div className="flex-1 max-w-md hidden lg:block">
+            <div className="flex-1 min-w-[140px] max-w-md hidden md:block">
               <div className="relative">
                 <input
                   ref={desktopSearchRef}
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Buscar nº do pedido, cliente ou telefone"
+                  placeholder="Buscar pedido, cliente ou telefone"
                   title="Atalho: tecla /"
                   className="peer w-full pl-10 pr-10 py-2 rounded-lg bg-gray-50 border border-gray-300 text-sm focus:outline-none focus:border-[#7c3aed] focus:ring-2 focus:ring-[#7c3aed]/20 transition-all"
                   aria-label="Buscar pedidos (atalho: tecla /)"
@@ -2461,10 +2491,10 @@ const handlePrintBagLabels = useCallback(
               )}
 
               {/* Faturamento do dia */}
-              <div className="hidden lg:flex flex-col items-end px-4 border-r border-gray-200 mr-2">
+              <div className="hidden md:flex flex-col items-end px-2 xl:px-4 shrink-0">
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs text-gray-500 uppercase tracking-wide font-semibold">
-                    Faturamento (Entregues)
+                    <span className="xl:hidden">Entregues</span><span className="hidden xl:inline">Faturamento (Entregues)</span>
                   </span>
                   <button
                     onClick={() => {
@@ -2488,64 +2518,11 @@ const handlePrintBagLabels = useCallback(
 
               {nexBotStatus === 'online' && <NexBotBadge status={nexBotStatus} />}
 
-              {electronAPI.isElectron() && (
-                <button
-                  onClick={() => electronAPI.openKitchenDisplay()}
-                  className="w-10 h-10 rounded-lg bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-600 transition-colors"
-                  title="Abrir display da cozinha"
-                  aria-label="Abrir display da cozinha em nova janela"
-                >
-                  <i className="fas fa-tv text-sm" aria-hidden="true"></i>
-                </button>
-              )}
-
-              {/* Tela cheia */}
-              <button
-                onClick={toggleFullScreen}
-                className="w-10 h-10 rounded-lg bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-600 transition-colors"
-                aria-label={
-                  isFullScreen ? 'Sair da tela cheia' : 'Ativar tela cheia'
-                }
-                title={isFullScreen ? 'Sair da Tela Cheia' : 'Tela Cheia'}
-              >
-                <i
-                  className={`fas ${isFullScreen ? 'fa-compress' : 'fa-expand'} text-sm`}
-                  aria-hidden="true"
-                ></i>
-              </button>
-
-              {/* Atualizar manual */}
-              <button
-                onClick={fetchPedidos}
-                className="w-10 h-10 rounded-lg bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-600 transition-colors active:scale-95"
-                title="Atualizar pedidos agora"
-                aria-label="Atualizar pedidos manualmente"
-              >
-                <i className="fas fa-sync-alt text-sm" aria-hidden="true"></i>
-              </button>
-
-              {/* Configurações */}
-              <button
-                ref={settingsButtonRef}
-                onClick={() => {
-                  setShowSettings(!showSettings)
-                }}
-                className={`w-10 h-10 rounded-lg transition-all active:scale-95 border ${
-                  showSettings
-                    ? 'bg-[#7c3aed] text-white border-[#7c3aed] shadow-md'
-                    : 'bg-gray-50 hover:bg-gray-100 border-gray-200 text-gray-600'
-                }`}
-                aria-label="Abrir configurações"
-                aria-expanded={showSettings}
-                aria-controls="sidebar-configuracoes"
-              >
-                <i className="fas fa-cog text-sm" aria-hidden="true"></i>
-              </button>
             </div>
           </div>
 
           {/* Busca mobile */}
-          <div className="lg:hidden px-4 pb-3">
+          <div className="md:hidden px-4 pb-3">
             <div className="relative">
               <input
                 ref={mobileSearchRef}
@@ -2572,6 +2549,25 @@ const handlePrintBagLabels = useCallback(
             </div>
           </div>
 
+          {/* Fechada à mão no horário de funcionamento: faixa própria, com a ação sempre visível
+              (caso da Magic Chicken Mooca em 04/12/2026: ficou fechada horas sem ninguém perceber) */}
+          {statusLoja?.manual && statusLoja.estado === 'fechada' && abertaPeloHorario(lojaInfo?.horarios) && (
+            <div className="flex items-center gap-3 border-t border-red-200 bg-red-600 px-4 py-2 text-white" role="alert">
+              <i className="fas fa-lock shrink-0" aria-hidden="true" />
+              <p className="min-w-0 flex-1 text-sm font-bold leading-tight">
+                Loja fechada manualmente no horário de funcionamento
+                <span className="block text-xs font-medium opacity-90">Os clientes não conseguem pedir.</span>
+              </p>
+              <button
+                type="button"
+                onClick={() => alterarStatusLoja('auto')}
+                className="h-10 shrink-0 rounded-lg bg-white px-4 text-sm font-black text-red-700 hover:bg-red-50"
+              >
+                Retomar horário
+              </button>
+            </div>
+          )}
+
           <OperationalAlertsBar alerts={operationalAlerts} />
         </header>
 
@@ -2580,29 +2576,54 @@ const handlePrintBagLabels = useCallback(
 
           {/* Kanban Board */}
           <main
-            className="flex-1 p-6 overflow-x-auto overflow-y-hidden bg-gray-50"
+            className="flex-1 min-w-0 flex flex-col p-3 xl:p-6 overflow-x-auto overflow-y-hidden bg-gray-50"
             role="main"
             aria-label="Quadro Kanban de pedidos"
           >
+            {modoAbas && (
+              <div className="mb-3 flex gap-2 overflow-x-auto shrink-0" role="tablist" aria-label="Etapas dos pedidos">
+                {ABAS.map((aba) => {
+                  const ativa = abaAtiva === aba.chave
+                  // Pedido esperando aceite com o caixa em outra aba: a aba "Novos" chama atenção
+                  const chamando = aba.chave === 'pendente' && aba.total > 0 && !ativa
+                  return (
+                    <button
+                      key={aba.chave}
+                      type="button"
+                      role="tab"
+                      aria-selected={ativa}
+                      onClick={() => setAbaEscolhida(aba.chave)}
+                      className={`relative inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border px-3 text-sm font-bold transition-colors ${
+                        ativa
+                          ? 'border-gray-900 bg-gray-900 text-white'
+                          : chamando
+                          ? 'border-violet-500 bg-violet-600 text-white animate-pulse'
+                          : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-100'
+                      }`}
+                    >
+                      <i className={`fas ${aba.icone} text-xs`} aria-hidden="true" />
+                      {aba.nome}
+                      <span className={`rounded-md px-1.5 text-xs font-black ${ativa || chamando ? 'bg-white/20' : 'bg-gray-100 text-gray-800'}`}>
+                        {aba.total}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
             <div
-              className={`grid gap-4 h-full min-h-0 auto-rows-fr transition-all ${
-                settings.aceitarAutomatico
-                  ? finishedColumnCollapsed
-                    ? 'grid-cols-[1fr_1fr_80px]'
-                    : 'grid-cols-[1fr_1fr_1fr]'
-                  : finishedColumnCollapsed
-                  ? 'grid-cols-[280px_1fr_1fr_80px]'
-                  : 'grid-cols-[280px_1fr_1fr_280px]'
-              }`}
+              className="flex gap-3 xl:gap-4 flex-1 min-h-0"
             >
               {/* Coluna: Novos Pedidos (modo manual) */}
               {!settings.aceitarAutomatico && (
                 <KanbanColumn
                   title="Novos Pedidos"
+                semCabecalho={modoAbas}
+                  flexClass={colunaFlex('pendente', 'grow-0 shrink-0 basis-[260px]')}
                   count={columns.pendente.length}
                   color="purple"
                   icon="bell"
-                  columnWidth="narrow"
+                  columnWidth={larguraCartoes('narrow')}
                   isAlerting={pendingAcceptCount > 0}
                 >
                   {columns.pendente.map((p) => (
@@ -2628,10 +2649,12 @@ const handlePrintBagLabels = useCallback(
               {/* Coluna: Em Preparação */}
               <KanbanColumn
                 title="Em Preparação"
+                semCabecalho={modoAbas}
+                flexClass={colunaFlex('preparo', 'grow shrink basis-0')}
                 count={columns.preparo.length}
                 color="orange"
                 icon="fire"
-                columnWidth="wide"
+                columnWidth={larguraCartoes('wide')}
               >
                 {columns.preparo.map((p) => (
                   <OrderCard
@@ -2657,10 +2680,12 @@ const handlePrintBagLabels = useCallback(
               {/* Coluna: Em Entrega */}
               <KanbanColumn
                 title="Em entrega · Retirada"
+                semCabecalho={modoAbas}
+                flexClass={colunaFlex('entrega', 'grow shrink basis-0')}
                 count={columns.entrega.length}
                 color="blue"
                 icon="shipping-fast"
-                columnWidth="wide"
+                columnWidth={larguraCartoes('wide')}
               >
                 {columns.entrega.map((p) => (
                   <OrderCard
@@ -2686,15 +2711,19 @@ const handlePrintBagLabels = useCallback(
               {/* Coluna: Finalizados (colapsável) */}
               <KanbanColumn
                 title="Finalizados"
+                semCabecalho={modoAbas}
+                flexClass={colunaFlex('concluido', finalizadosRecolhida
+                  ? 'grow-0 shrink-0 basis-[80px]'
+                  : settings.aceitarAutomatico ? 'grow shrink basis-0' : 'grow-0 shrink-0 basis-[260px]')}
                 count={columns.concluido.length}
                 color="emerald"
                 icon="check-circle"
-                isCollapsible={true}
-                isCollapsed={finishedColumnCollapsed}
+                isCollapsible={!modoAbas}
+                isCollapsed={finalizadosRecolhida}
                 onToggleCollapse={() =>
                   setFinishedColumnCollapsed(!finishedColumnCollapsed)
                 }
-                columnWidth={finishedColumnCollapsed ? 'collapsed' : 'narrow'}
+                columnWidth={larguraCartoes(finalizadosRecolhida ? 'collapsed' : 'narrow')}
               >
                 {columns.concluido.map((p) => (
                   <OrderCard
@@ -2719,12 +2748,24 @@ const handlePrintBagLabels = useCallback(
           <aside
             ref={settingsPanelRef}
             id="sidebar-configuracoes"
-            className={`absolute top-0 right-0 h-full w-96 bg-white border-l border-gray-200 shadow-xl transition-all duration-300 z-40 overflow-y-auto ${
+            className={`fixed top-0 right-0 h-screen w-96 bg-white border-l border-gray-200 shadow-xl transition-all duration-300 z-50 overflow-y-auto ${
               showSettings ? 'translate-x-0' : 'translate-x-full'
             }`}
             aria-hidden={!showSettings}
-            aria-label="Painel de configurações"
+            aria-label="Configurações"
           >
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-200 bg-white px-5 py-4">
+              <h2 className="text-lg font-bold text-gray-900">Configurações</h2>
+              <button
+                type="button"
+                onClick={() => setShowSettings(false)}
+                className="w-10 h-10 rounded-lg text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                aria-label="Fechar configurações"
+                title="Fechar (Esc)"
+              >
+                <i className="fas fa-xmark" aria-hidden="true" />
+              </button>
+            </div>
             <div className="p-4 space-y-3">
 
             {/* ── Operação ──────────────────────────────────────────────── */}
@@ -3300,6 +3341,7 @@ const handlePrintBagLabels = useCallback(
           ))}
           <ElectronBanner />
       </div>
+      </div>
     </TickProvider>
   )
 }
@@ -3314,15 +3356,15 @@ function KanbanSkeleton({ hasNewOrdersColumn = false }) {
   const colCount = hasNewOrdersColumn ? 4 : 3
 
   return (
-    <div
-      className="min-h-screen bg-white flex flex-col"
-      role="status"
-      aria-label="Carregando pedidos..."
-      aria-busy="true"
-    >
+    <div className="h-screen bg-white flex" role="status" aria-label="Carregando pedidos..." aria-busy="true">
+      {/* Barra lateral: mesma largura da real, para a tela não pular ao carregar */}
+      <div className="w-[84px] shrink-0 border-r border-gray-200 flex flex-col items-center py-3 gap-3">
+        <div className="w-10 h-10 rounded-xl bg-[#7c3aed]" />
+        {[0, 1, 2, 3].map((i) => <div key={i} className="w-12 h-10 rounded-xl bg-gray-100 animate-pulse" />)}
+      </div>
+    <div className="flex-1 min-w-0 flex flex-col">
       {/* Header skeleton */}
       <div className="h-[81px] bg-white border-b border-gray-200 shadow-sm flex items-center px-4 gap-4">
-        <div className="w-10 h-10 rounded-lg bg-gray-200 animate-pulse" />
         <div className="space-y-2">
           <div className="h-4 w-40 bg-gray-200 rounded animate-pulse" />
           <div className="h-3 w-24 bg-gray-100 rounded animate-pulse" />
@@ -3384,6 +3426,7 @@ function KanbanSkeleton({ hasNewOrdersColumn = false }) {
           </div>
         ))}
       </div>
+    </div>
     </div>
   )
 }
@@ -3508,6 +3551,8 @@ function KanbanColumn({
   onToggleCollapse,
   columnWidth = 'normal',
   isAlerting = false,
+  flexClass = 'grow shrink basis-0',
+  semCabecalho = false, // nas abas o nome e o total já estão na aba
 }) {
   const colorThemes = {
     purple: 'border-[#7c3aed] bg-purple-50',
@@ -3528,15 +3573,17 @@ function KanbanColumn({
 
   return (
     <div
-      className={`flex flex-col h-full rounded-xl bg-gray-100/50 border overflow-hidden shadow-sm transition-all ${
+      // Abre/recolhe animando a largura (flex-grow/flex-basis); quem prefere menos movimento não vê a animação
+      className={`relative flex flex-col h-full min-w-0 rounded-xl bg-gray-100/50 border overflow-hidden shadow-sm transition-[flex-grow,flex-basis] duration-300 ease-out motion-reduce:transition-none ${flexClass} ${
         isAlerting ? 'border-rose-400 animate-pulse-glow' : 'border-gray-200'
-      } ${isCollapsed ? 'max-w-[80px]' : ''}`}
+      }`}
       role="region"
       aria-label={`Coluna ${title}: ${count} pedidos${isAlerting ? '. Aguardando aceite' : ''}`}
     >
       {/* Cabeçalho da coluna */}
+      {!semCabecalho && (
       <div
-        className={`px-4 py-3 border-b-2 bg-white flex justify-between items-center ${borderColor} ${
+        className={`px-3 xl:px-4 py-2.5 xl:py-3 gap-2 border-b-2 bg-white flex items-center justify-between whitespace-nowrap ${borderColor} ${
           isCollapsible ? 'cursor-pointer hover:bg-gray-50' : ''
         }`}
         onClick={isCollapsible ? onToggleCollapse : undefined}
@@ -3555,7 +3602,7 @@ function KanbanColumn({
         }
       >
         <div
-          className={`font-bold flex items-center gap-2 ${textColors[color]}`}
+          className={`font-bold flex items-center gap-2 min-w-0 ${textColors[color]}`}
         >
           <div
             className={`p-1.5 rounded-md ${bgColor} bg-opacity-50`}
@@ -3563,17 +3610,22 @@ function KanbanColumn({
           >
             <i className={`fas fa-${icon}`}></i>
           </div>
-          {!isCollapsed && (
-            <span className="uppercase tracking-tight text-sm">{title}</span>
-          )}
+          <span
+            className={`uppercase tracking-tight text-sm truncate transition-opacity duration-200 ${isCollapsed ? 'opacity-0' : 'opacity-100'}`}
+            title={title}
+          >
+            {title}
+          </span>
         </div>
         <div className="flex items-center gap-2">
-          <span
-            className="bg-gray-800 px-2.5 py-0.5 rounded-md text-sm font-bold text-white"
-            aria-hidden="true"
-          >
-            {count}
-          </span>
+          {!isCollapsed && (
+            <span
+              className="bg-gray-800 px-2.5 py-0.5 rounded-md text-sm font-bold text-white"
+              aria-hidden="true"
+            >
+              {count}
+            </span>
+          )}
           {isCollapsible && (
             <i
               className={`fas fa-chevron-${isCollapsed ? 'right' : 'left'} text-sm`}
@@ -3582,15 +3634,42 @@ function KanbanColumn({
           )}
         </div>
       </div>
+      )}
 
-      {/* Conteúdo scrollável */}
-      {!isCollapsed && (
-        <div className="flex-1 p-3 overflow-y-auto overflow-x-hidden custom-scrollbar">
+      {/* Recolhida: o nome continua visível (na vertical) e a faixa inteira abre a coluna */}
+      {isCollapsible && (
+        <button
+          type="button"
+          onClick={onToggleCollapse}
+          tabIndex={isCollapsed ? 0 : -1}
+          aria-hidden={!isCollapsed}
+          className={`absolute inset-x-0 bottom-0 top-[52px] z-10 flex items-start justify-center pt-4 bg-white/80 hover:bg-white text-sm font-bold uppercase tracking-wide transition-opacity duration-200 motion-reduce:transition-none ${
+            isCollapsed ? 'opacity-100 delay-100' : 'opacity-0 pointer-events-none'
+          } ${textColors[color]}`}
+          aria-label={`Abrir coluna ${title} (${count})`}
+          title={`Abrir ${title}`}
+        >
+          <span style={{ writingMode: 'vertical-rl' }}>{title} ({count})</span>
+        </button>
+      )}
+
+      {/* Conteúdo scrollável: fica montado e só esmaece ao recolher (largura mínima evita os cartões
+          se espremerem durante a animação) */}
+      {(
+        <div
+          className={`flex-1 p-2 xl:p-3 overflow-y-auto overflow-x-hidden custom-scrollbar min-w-[200px] transition-opacity duration-200 motion-reduce:transition-none ${
+            isCollapsed ? 'opacity-0 pointer-events-none' : 'opacity-100 delay-100'
+          }`}
+          aria-hidden={isCollapsed || undefined}
+          {...(isCollapsed ? { inert: '' } : {})}
+        >
           {children.length > 0 ? (
             <div
               className={`grid gap-3 ${
                 columnWidth === 'wide'
                   ? 'grid-cols-1 2xl:grid-cols-2'
+                  : columnWidth === 'abas'
+                  ? 'grid-cols-1 md:grid-cols-2'
                   : 'grid-cols-1'
               }`}
             >
@@ -3622,26 +3701,25 @@ function OrderCard({
   onPrint,
   printStatus,
   isDone,
-  color,
   isLoading,
   searchQuery,
   visibleClusters,
   toggleClusterPin,
   avisos,
 }) {
-  const colorThemes = {
-    purple: 'border-l-4 border-l-[#7c3aed]',
-    orange: 'border-l-4 border-l-orange-500',
-    blue: 'border-l-4 border-l-blue-500',
-    emerald: 'border-l-4 border-l-emerald-500 opacity-60 grayscale-[0.5]',
-  }
 
   const prazo = usePrazoDoPedido(pedido)
   const discountInfo = getDiscountInfo(pedido)
   const orderAction = getOrderAction(pedido)
   const printInfo = getPrintStatusInfo(printStatus)
   const paymentInfo = getPaymentInfo(pedido)
-  const hasObservation = hasOrderObservation(pedido)
+  const obsDoItem = (item) => String(item?.observacao || item?.observacoes || item?.obs || '').trim()
+  // A observação aparece embaixo do item; a etiqueta fica só para a que não aparece (geral ou 3º item em diante)
+  const hasObservation = hasOrderObservation(pedido) && (
+    Boolean(String(pedido?.observacao || pedido?.observacoes || '').trim()) ||
+    (pedido.itens || []).slice(2).some(obsDoItem) || isDone
+  )
+  const mostrarEndereco = !isDone && pedido.status !== 'Em preparação' && pedido.status !== 'Recebido'
 
   // Monta o tooltip do countdown com contexto claro para o operador
   const prazoDe = isDelivery(pedido) ? `prazo de entrega de ${prazo.prazo} min` : `prazo de retirada de ${prazo.prazo} min`
@@ -3674,39 +3752,43 @@ function OrderCard({
           onClick()
         }
       }}
-      className={`relative bg-white p-3 rounded-lg shadow-sm hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer border group flex flex-col gap-2 focus:outline-none focus:ring-2 focus:ring-[#7c3aed]/40 ${
-        colorThemes[color]
-      } ${prazo.atrasado && !isDone ? 'ring-1 ring-red-400/60' : ''}`}
+      className={`cartao-pedido relative bg-white px-3 py-2.5 rounded-lg shadow-sm hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer border group flex flex-col gap-1.5 focus:outline-none focus:ring-2 focus:ring-[#7c3aed]/40 ${
+        prazo.atrasado && !isDone ? 'border-red-300 border-l-4 border-l-red-600' : 'border-gray-200'
+      } ${isDone ? 'bg-gray-50 shadow-none' : ''}`}
+
       role="button"
       tabIndex={0}
       aria-label={`Pedido #${getOrderNumber(pedido)} — ${pedido.cliente?.nome || 'Consumidor'} — ${pedido.status || 'Recebido'} — ${formatCurrency(pedido.total)}`}
     >
-      {/* Linha 1: ID · Hora · Countdown · Total */}
-      <div className="flex items-center gap-1.5 flex-wrap">
-        <span className="text-sm font-black text-gray-900">
+      {/* Linha 1: Nº · hora · há quanto tempo (cor pelo prazo) · total — sempre numa linha */}
+      <div className="cartao-linha1 flex items-center gap-1.5 min-w-0">
+        <span className="text-sm font-black text-gray-900 shrink-0">
           #{highlightText(getOrderNumber(pedido))}
         </span>
-        <span className="text-[10px] text-gray-400">
+        {/* Hora: some quando o cartão aperta (fica no detalhe); nº, tempo e total nunca somem */}
+        <span className="cartao-hora text-xs text-gray-600 shrink-0">
           {formatTime(pedido.createdAt)}
         </span>
 
         {!isDone && (
           <span
-            className={`text-[10px] font-black px-1.5 py-0.5 rounded shrink-0 cursor-help whitespace-nowrap ${
+            className={`min-w-0 truncate text-xs font-black px-1.5 py-0.5 rounded cursor-help whitespace-nowrap ${
               prazo.atrasado
-                ? 'bg-red-100 text-red-600'
+                ? 'bg-red-600 text-white'
                 : prazo.atencao
-                ? 'bg-yellow-100 text-yellow-700'
-                : 'bg-gray-100 text-gray-500'
+                ? 'bg-amber-100 text-amber-900'
+                : 'bg-gray-100 text-gray-700'
             }`}
             title={countdownTooltip}
             aria-label={countdownTooltip}
           >
-            {prazo.atrasado ? (prazo.atraso > 0 ? `ATRASADO ${prazo.atraso} min` : 'ATRASADO') : `${prazo.restam} min`}
+            {/* Mesmo sentido em todo lugar: tempo desde o pedido. O prazo aparece na cor e na dica. */}
+            {`há ${prazo.passados} min`}
+            {prazo.atrasado && <span className="cartao-atraso-txt"> · atrasado</span>}
           </span>
         )}
 
-        <span className="ml-auto text-sm font-black text-gray-900 whitespace-nowrap">
+        <span className="cartao-total ml-auto pl-1 text-sm font-black text-gray-900 whitespace-nowrap shrink-0">
           {formatCurrency(pedido.total)}
         </span>
       </div>
@@ -3723,53 +3805,53 @@ function OrderCard({
         </p>
       ))}
 
-      {/* Linha 2: Nome do cliente */}
-      <div className="flex items-center gap-1.5">
-        <p className="text-sm font-bold text-gray-900 truncate flex-1">
+      {/* Linha 2: cliente + tipo + pagamento (o nome encolhe primeiro) */}
+      <div className="flex items-center gap-1 min-w-0">
+        <p className="text-sm font-bold text-gray-900 truncate min-w-0 flex-1">
           {highlightText(pedido.cliente?.nome || 'Consumidor')}
+          {pedido.cliente?.totalPedidos > 1 && (
+            <span
+              className="ml-1 text-[11px] text-emerald-600 font-bold"
+              title={`Cliente fiel — ${pedido.cliente.totalPedidos}º pedido`}
+            >
+              ★{pedido.cliente.totalPedidos}
+            </span>
+          )}
         </p>
-        {pedido.cliente?.totalPedidos > 1 && (
-          <span
-            className="text-[10px] text-emerald-600 font-bold shrink-0"
-            title={`Cliente fiel — ${pedido.cliente.totalPedidos}º pedido`}
-          >
-            ★{pedido.cliente.totalPedidos}
-          </span>
-        )}
-      </div>
-
-      {/* Indicadores operacionais compactos */}
-      <div className="flex items-center gap-1 flex-wrap">
         <span
-          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-bold shrink-0 ${
+          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[11px] font-bold shrink-0 ${
             isDelivery(pedido)
               ? 'bg-blue-50 text-blue-700 border-blue-200'
               : 'bg-orange-50 text-orange-700 border-orange-200'
           }`}
+          title={getTipoPedidoLabel(pedido.tipo)}
         >
           <i
             className={`fas ${
               isDelivery(pedido) ? 'fa-motorcycle' : 'fa-store'
-            } text-[9px]`}
+            } text-[10px]`}
             aria-hidden="true"
           ></i>
           {getTipoPedidoLabel(pedido.tipo)}
         </span>
-
         <span
-          className={`inline-flex min-w-0 max-w-full items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-black ${paymentInfo.className}`}
+          className={`inline-flex min-w-0 max-w-[45%] items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-black shrink-0 ${paymentInfo.className}`}
           title={paymentInfo.label}
         >
-          <i className={`fas ${paymentInfo.icon} text-[9px]`} aria-hidden="true"></i>
+          <i className={`fas ${paymentInfo.icon} text-[10px]`} aria-hidden="true"></i>
           <span className="truncate">{paymentInfo.shortLabel || paymentInfo.label}</span>
         </span>
+      </div>
 
+      {/* Indicadores que só aparecem quando existem */}
+      {(hasObservation || discountInfo || (!isDone && ['printing', 'failed'].includes(printStatus?.status))) && (
+      <div className="flex items-center gap-1 flex-wrap">
         {hasObservation && (
           <span
-            className="inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[10px] font-black text-amber-900"
+            className="inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[11px] font-black text-amber-900"
             title="Este pedido possui observação em um ou mais itens"
           >
-            <i className="fas fa-comment-dots text-[9px]" aria-hidden="true"></i>
+            <i className="fas fa-comment-dots text-[10px]" aria-hidden="true"></i>
             OBSERVAÇÃO
           </span>
         )}
@@ -3812,15 +3894,16 @@ function OrderCard({
           </span>
         ))}
       </div>
+      )}
 
-      {/* Linha 4: Endereço (só Delivery) */}
-      {isDelivery(pedido) && pedido.enderecoEntrega && (
-        <div className="flex items-start gap-1">
+      {/* Endereço (só Delivery) */}
+      {mostrarEndereco && isDelivery(pedido) && pedido.enderecoEntrega && (
+        <div className="flex items-start gap-1 min-w-0">
           <i
-            className="fas fa-map-marker-alt text-[9px] text-gray-400 mt-0.5 shrink-0"
+            className="fas fa-map-marker-alt text-[10px] text-gray-400 mt-0.5 shrink-0"
             aria-hidden="true"
           ></i>
-          <span className="text-[10px] text-gray-500 leading-tight line-clamp-1">
+          <span className="text-xs text-gray-500 leading-tight truncate">
             {pedido.enderecoEntrega.rua}, {pedido.enderecoEntrega.numero}
             {pedido.enderecoEntrega.complemento
               ? ` · ${pedido.enderecoEntrega.complemento}`
@@ -3887,36 +3970,46 @@ function OrderCard({
         </div>
       )}
 
-      {/* Itens do pedido (máx 2 visíveis) */}
+      {/* Itens do pedido (máx 2 visíveis); finalizado vira uma linha de histórico, sem itens */}
+      {!isDone && (
       <div className="space-y-0.5">
         {pedido.itens.slice(0, 2).map((item, idx) => (
-          <div key={idx} className="flex items-start gap-1">
-            <span className="text-[10px] font-black text-gray-600 min-w-[18px]">
+          <div key={idx}>
+          <div className="flex items-start gap-1">
+            <span className="text-[13px] font-black text-gray-700 min-w-[22px]">
               {item.quantidade}x
             </span>
-            <span className="text-[10px] text-gray-700 truncate">
+            <span className="text-[13px] text-gray-800 truncate">
               {item.nome.replace(/\s*\(padrão\)/gi, '').trim()}
             </span>
           </div>
+          {obsDoItem(item) && (
+            <p className="ml-[26px] flex items-start gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900" title={obsDoItem(item)}>
+              <i className="fas fa-comment-dots mt-0.5 text-[10px]" aria-hidden="true"></i>
+              <span className="truncate">{obsDoItem(item)}</span>
+            </p>
+          )}
+          </div>
         ))}
         {pedido.itens.length > 2 && (
-          <p className="text-[9px] text-gray-400">
+          <p className="text-[11px] font-semibold text-gray-500">
             +{pedido.itens.length - 2}{' '}
             {pedido.itens.length - 2 === 1 ? 'item' : 'itens'}
           </p>
         )}
       </div>
+      )}
 
       {/* Ações (não exibidas em pedidos finalizados) — alvos de toque ≥40px */}
       {!isDone && (
-        <div className="flex gap-2 pt-2 border-t border-gray-100 mt-auto">
+        <div className="flex gap-2 pt-1 mt-auto">
           <button
             onClick={(e) => {
               e.stopPropagation()
               onPrint()
             }}
             disabled={printStatus?.status === 'printing'}
-            className={`rounded-lg p-3 text-base transition-colors focus:outline-none focus:ring-2 ${
+            className={`rounded-lg w-10 h-10 shrink-0 text-base transition-colors focus:outline-none focus:ring-2 ${
               printStatus?.status === 'printing'
                 ? 'cursor-wait bg-violet-100 text-violet-700'
                 : printStatus?.status === 'failed'
@@ -3956,7 +4049,7 @@ function OrderCard({
               onAdvance()
             }}
             disabled={isLoading}
-            className={`flex-1 py-3 rounded-lg text-sm font-black text-white transition-all active:scale-95 focus:outline-none focus:ring-2 focus:ring-gray-900/40 ${
+            className={`flex-1 h-10 rounded-lg text-sm font-black text-white transition-all active:scale-95 focus:outline-none focus:ring-2 focus:ring-gray-900/40 ${
               isLoading
                 ? 'bg-gray-400 cursor-not-allowed'
                 : 'bg-gray-900 hover:bg-black'
@@ -4017,6 +4110,7 @@ function OrderModal({
   // Entregue nunca mostra "Imprimindo"; o botão segue travado até a impressão em andamento terminar
   const mostrarImprimindo = printStatus?.status === 'printing' && currentPedido.status !== 'Entregue'
   const modalPaymentInfo = getPaymentInfo(currentPedido)
+  const prazoModal = usePrazoDoPedido(currentPedido)
   const itemCount = (currentPedido.itens || []).reduce(
     (total, item) => total + Number(item.quantidade || 0),
     0
@@ -4164,7 +4258,15 @@ function OrderModal({
                   Pedido #{getOrderNumber(currentPedido)}
                   {minutes > 0 && (
                     <span className="text-sm font-normal text-gray-600">
-                      ({minutes}min)
+                      há {minutes} min
+                    </span>
+                  )}
+                  {/* O detalhe diz o compromisso: quanto passou do prazo ou quanto falta */}
+                  {!['Entregue', 'Cancelado'].includes(currentPedido.status) && prazoModal.prazo > 0 && (
+                    <span className={`text-sm font-bold ${prazoModal.atrasado ? 'text-red-700' : prazoModal.atencao ? 'text-amber-800' : 'text-gray-600'}`}>
+                      · {prazoModal.atrasado
+                        ? (prazoModal.atraso > 0 ? `${prazoModal.atraso} min além do prazo` : 'no limite do prazo')
+                        : `faltam ${prazoModal.restam} min do prazo`}
                     </span>
                   )}
                 </h2>
@@ -4264,9 +4366,9 @@ function OrderModal({
           )}
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:overflow-hidden">
-          <aside className="order-2 flex flex-none flex-col border-t border-gray-200 bg-slate-50 lg:order-1 lg:min-h-0 lg:border-r lg:border-t-0">
-            <div className="flex-1 space-y-3 p-4 custom-scrollbar lg:overflow-y-auto">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto md:grid md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[340px_minmax(0,1fr)] md:overflow-hidden">
+          <aside className="order-2 flex flex-none flex-col border-t border-gray-200 bg-slate-50 md:order-1 md:min-h-0 md:border-r md:border-t-0">
+            <div className="flex-1 space-y-3 p-4 custom-scrollbar md:overflow-y-auto">
               <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
                 <div className="flex items-start gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-[#7c3aed]">
@@ -4472,7 +4574,7 @@ function OrderModal({
                   onClick={handleAdvance}
                   disabled={isLoading}
                   className={`mt-2 w-full rounded-xl py-3.5 text-sm font-black text-white transition-colors ${
-                    isLoading ? 'cursor-not-allowed bg-gray-400' : 'bg-[#7c3aed] hover:bg-[#6d28d9]'
+                    isLoading ? 'cursor-not-allowed bg-gray-400' : 'bg-gray-900 hover:bg-black'
                   }`}
                   type="button"
                   aria-label={isLoading ? orderAction?.loadingLabel : orderAction?.label}
@@ -4490,7 +4592,7 @@ function OrderModal({
             </div>
           </aside>
 
-          <section className="order-1 flex min-h-[45vh] flex-none flex-col bg-gray-50/70 lg:order-2 lg:min-h-0">
+          <section className="order-1 flex min-h-[45vh] flex-none flex-col bg-gray-50/70 md:order-2 md:min-h-0">
             <div className="flex shrink-0 items-center justify-between border-b border-gray-200 bg-white px-5 py-3">
               <div>
                 <h3 className="font-black text-gray-900">Itens do pedido</h3>
@@ -4505,7 +4607,7 @@ function OrderModal({
                 </span>
               )}
             </div>
-            <div className="flex-1 space-y-3 p-4 custom-scrollbar lg:overflow-y-auto lg:p-5" role="list" aria-label="Itens do pedido">
+            <div className="flex-1 space-y-3 p-4 custom-scrollbar md:overflow-y-auto lg:p-5" role="list" aria-label="Itens do pedido">
               {(currentPedido.itens || []).map((item, idx) => (
                 <article
                   key={idx}
@@ -4712,7 +4814,7 @@ function NexBotBadge({ status }) {
     >
       <span className={`w-2 h-2 rounded-full ${c.dot}`} aria-hidden="true" />
       <i className="fab fa-whatsapp" aria-hidden="true" />
-      {c.text}
+      <span className="hidden xl:inline">{c.text}</span>
     </div>
   )
 }
@@ -4793,7 +4895,7 @@ function ElectronBanner() {
       <ul className="mt-3 space-y-1.5 text-[13px] text-gray-700">
         {[
           'Imprime sozinho na térmica',
-          'Tela da cozinha em outra janela',
+          'Abre sozinho quando o computador liga',
           'Avisos do Windows mesmo minimizado',
           'O PC não entra em descanso no expediente',
         ].map((label) => (
