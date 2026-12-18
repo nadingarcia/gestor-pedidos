@@ -25,6 +25,7 @@ import { PEDIDO_TESTE_IMPRESSAO } from '../components/PedidoTeste'
 import packageInfo from '../../package.json'
 import notificationSoundUrl from '../assets/notification.mp3'
 import { linhaComplemento } from '../utils/complementos'
+import { limparObservacao } from '../utils/observacao'
 import { NomeNexfood, SimboloNexfood } from '../components/LogoNexfood'
 import { getTipoPedidoLabel, isDelivery } from '@utils/orderType'
 
@@ -623,8 +624,9 @@ const renderPedidoToHTML = (pedido, restaurantConfig = {}, printConfig = {}) => 
       ? `${item.quantidade > 1 ? '<div class="complementos-label">cada un.:</div>' : ''}
         <div class="complementos">${item.complementos.map(c => escapeHtml(linhaComplemento(c))).join('<br/>')}</div>`
       : ''
-      const obsHtml = item.obs
-        ? `<div class="obs"><strong>OBS:</strong> ${escapeHtml(item.obs)}</div>`
+      const obsTexto = limparObservacao(item.obs)
+      const obsHtml = obsTexto
+        ? `<div class="obs"><strong>OBS:</strong> ${escapeHtml(obsTexto)}</div>`
         : ''
       return `
         <div class="item-row">
@@ -3713,7 +3715,7 @@ function OrderCard({
   const orderAction = getOrderAction(pedido)
   const printInfo = getPrintStatusInfo(printStatus)
   const paymentInfo = getPaymentInfo(pedido)
-  const obsDoItem = (item) => String(item?.observacao || item?.observacoes || item?.obs || '').trim()
+  const obsDoItem = (item) => limparObservacao(item?.observacao || item?.observacoes || item?.obs)
   // A observação aparece embaixo do item; a etiqueta fica só para a que não aparece (geral ou 3º item em diante)
   const hasObservation = hasOrderObservation(pedido) && (
     Boolean(String(pedido?.observacao || pedido?.observacoes || '').trim()) ||
@@ -4640,7 +4642,7 @@ function OrderModal({
                       {item.obs && (
                         <div className="mt-2 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-100 px-3 py-2 text-sm font-bold text-amber-900">
                           <i className="fas fa-comment-dots mt-0.5" aria-hidden="true"></i>
-                          <span>{item.obs}</span>
+                          <span className="min-w-0 break-words">{limparObservacao(item.obs)}</span>
                         </div>
                       )}
                     </div>
