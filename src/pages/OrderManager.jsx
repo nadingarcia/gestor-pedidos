@@ -1095,7 +1095,7 @@ useEffect(() => {
       const novo = resolverStatusLoja(lojaInfo.horarios, lojaInfo.statusLoja)
       setStatusLoja(atual => (
         atual && atual.estado === novo.estado && atual.manual === novo.manual
-          && String(atual.pausaAte) === String(novo.pausaAte) ? atual : novo
+          && String(atual.pausaAte) === String(novo.pausaAte) && Boolean(atual.programada) === Boolean(novo.programada) ? atual : novo
       ))
       const alvo = proximaTrocaStatusLoja(lojaInfo.horarios, lojaInfo.statusLoja).getTime() + 1000
       id = setTimeout(calcular, Math.max(1000, alvo - Date.now()))
@@ -2097,7 +2097,15 @@ const handlePrintBagLabels = useCallback(
         method: 'PATCH',
         body: JSON.stringify({ modo, minutesPausa }),
       })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      if (!res.ok) {
+        // Recusa com motivo (ex.: 409 da pausa programada): mostra o texto do servidor
+        const erro = await res.json().catch(() => ({}))
+        if (erro?.message && res.status < 500) {
+          addToast(erro.message, 'warning', 8000)
+          return false
+        }
+        throw new Error(`HTTP ${res.status}`)
+      }
       const data = await res.json().catch(() => ({}))
       setLojaInfo(prev => ({ ...(prev || { horarios: [] }), statusLoja: data.statusLoja || { modo, pausaAte: null } }))
       if (!desfazendo) {
@@ -2105,11 +2113,13 @@ const handlePrintBagLabels = useCallback(
           : modo === 'pausado' ? `Loja pausada por ${minutesPausa >= 60 ? `${minutesPausa / 60} h` : `${minutesPausa} min`}. Clientes não conseguem pedir até lá.`
           : modo === 'fechado' ? 'Loja fechada. Ela não abre sozinha: volte aqui para abrir.'
           : 'Loja aberta agora, mesmo fora do horário.'
-        const restante = anterior.modo === 'pausado' && anterior.pausaAte
+        const encerrouProgramada = Boolean(resolverStatusLoja([], anterior).programada)
+        const restante = !encerrouProgramada && anterior.modo === 'pausado' && anterior.pausaAte
           ? Math.max(1, Math.round((new Date(anterior.pausaAte) - Date.now()) / 60000))
           : undefined
         const modoAnterior = anterior.modo === 'pausado' && !restante ? 'auto' : (anterior.modo || 'auto')
-        addToast(texto, modo === 'fechado' ? 'warning' : 'success', 8000, {
+        if (encerrouProgramada) addToast(`${texto} A pausa programada foi encerrada; para marcar outra, use o painel.`, 'success', 8000)
+        else addToast(texto, modo === 'fechado' ? 'warning' : 'success', 8000, {
           label: 'Desfazer',
           onClick: () => alterarStatusLoja(modoAnterior, restante, true),
         })

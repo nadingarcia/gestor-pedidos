@@ -33,11 +33,24 @@ export function abertaPeloHorario(horarios, agora = new Date()) {
     || dentro(horarios.find(h => h.dia === DIAS[(agora.getDay() + 6) % 7]), true)
 }
 
+/** Pausa programada pelo dono no painel (fecha num dia, reabre em outro) valendo agora, ou null. */
+export function pausaProgramadaAtiva(statusLoja, agora = new Date()) {
+  const pausa = statusLoja?.pausaProgramada
+  if (!pausa?.inicio || !pausa?.fim) return null
+  const inicio = new Date(pausa.inicio)
+  const fim = new Date(pausa.fim)
+  if (Number.isNaN(inicio.getTime()) || Number.isNaN(fim.getTime())) return null
+  return inicio <= agora && agora < fim ? { ...pausa, inicio, fim } : null
+}
+
 /**
- * @returns {{ estado: 'aberta'|'fechada'|'pausada', manual: boolean, pausaAte: Date|null }}
+ * @returns {{ estado: 'aberta'|'fechada'|'pausada', manual: boolean, pausaAte: Date|null, programada?: object }}
  */
 export function resolverStatusLoja(horarios, statusLoja, agora = new Date()) {
   const modo = statusLoja?.modo || 'auto'
+  // Pausa programada vale como pausa até o fim (mesmo antes de o servidor gravar o modo); fechada à mão vence
+  const programada = modo !== 'fechado' ? pausaProgramadaAtiva(statusLoja, agora) : null
+  if (programada) return { estado: 'pausada', manual: true, pausaAte: programada.fim, programada }
   const pausaAte = statusLoja?.pausaAte ? new Date(statusLoja.pausaAte) : null
 
   if (modo === 'pausado' && (!pausaAte || pausaAte > agora)) return { estado: 'pausada', manual: true, pausaAte }
@@ -61,6 +74,11 @@ export function proximaTrocaStatusLoja(horarios, statusLoja, agora = new Date())
 
   const pausaAte = statusLoja?.pausaAte ? new Date(statusLoja.pausaAte) : null
   if (pausaAte && !Number.isNaN(pausaAte.getTime())) considerar(pausaAte)
+  const programada = statusLoja?.pausaProgramada
+  ;[programada?.inicio, programada?.fim].forEach(valor => {
+    const data = valor ? new Date(valor) : null
+    if (data && !Number.isNaN(data.getTime())) considerar(data)
+  })
   ;(Array.isArray(horarios) ? horarios : []).forEach(horario => {
     periodos(horario).forEach(({ inicio, fim }) => {
       [inicio, fim].forEach(valor => {

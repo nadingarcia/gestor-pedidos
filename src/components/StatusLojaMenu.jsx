@@ -12,11 +12,22 @@ const horarioDeHoje = (horarios) => {
 }
 
 const hora = (data) => data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+// Pausa que termina em outro dia (pausa programada, férias): a data junto, senão "até 08:00" engana
+const quando = (data) => {
+  const d = new Date(data)
+  if (d.toDateString() === new Date().toDateString()) return hora(d)
+  return `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${hora(d)}`
+}
+const quandoPorExtenso = (data) => {
+  const d = new Date(data)
+  const dia = d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', '')
+  return `${dia} às ${hora(d)}`
+}
 
 export function rotuloStatusLoja(statusLoja) {
   if (!statusLoja) return 'Carregando…'
   if (statusLoja.estado === 'aberta') return 'Loja aberta'
-  if (statusLoja.estado === 'pausada') return statusLoja.pausaAte ? `Pausada até ${hora(statusLoja.pausaAte)}` : 'Loja pausada'
+  if (statusLoja.estado === 'pausada') return statusLoja.pausaAte ? `Pausada até ${quando(statusLoja.pausaAte)}` : 'Loja pausada'
   return 'Loja fechada'
 }
 
@@ -24,10 +35,11 @@ export default function StatusLojaMenu({ statusLoja, modo, horarios, onAlterar }
   const [aberto, setAberto] = useState(false)
   const [salvando, setSalvando] = useState(null)
   const [confirmarFechar, setConfirmarFechar] = useState(false)
+  const [confirmarEncerrar, setConfirmarEncerrar] = useState(null) // 'auto' | 'aberto' durante a pausa programada
   const caixaRef = useRef(null)
 
   useEffect(() => {
-    if (!aberto) { setConfirmarFechar(false); return }
+    if (!aberto) { setConfirmarFechar(false); setConfirmarEncerrar(null); return }
     const fora = (e) => { if (!caixaRef.current?.contains(e.target)) setAberto(false) }
     const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); setAberto(false) } }
     document.addEventListener('mousedown', fora)
@@ -58,6 +70,9 @@ export default function StatusLojaMenu({ statusLoja, modo, horarios, onAlterar }
 
   const modoAtual = modo || 'auto'
   const ocupado = Boolean(salvando)
+  // Pausa programada no painel (férias, feriado): seguir o horário ou abrir encerram a pausa, então confirma
+  const programada = statusLoja?.programada || null
+  const escolherOuConfirmar = (novoModo) => (programada ? setConfirmarEncerrar(novoModo) : escolher(novoModo))
   const icone = (chave, normal) => (salvando === chave ? 'fa-spinner fa-spin' : normal)
   return (
     <div className="relative" ref={caixaRef}>
@@ -86,11 +101,47 @@ export default function StatusLojaMenu({ statusLoja, modo, horarios, onAlterar }
           <p className="px-3 pt-2 pb-1.5 text-[11px] font-bold uppercase tracking-wide text-gray-400">
             Como os clientes veem a loja
           </p>
+          {programada && (
+            <div className="m-1 rounded-lg border border-orange-200 bg-orange-50 p-3">
+              <p className="text-sm font-bold text-orange-800">
+                <i className="fas fa-calendar-xmark mr-1.5" aria-hidden="true" />Em pausa programada
+              </p>
+              <p className="mt-0.5 text-xs text-orange-800">
+                Volta ao horário {quandoPorExtenso(programada.fim)}. Para mudar a data, use o painel.
+              </p>
+            </div>
+          )}
+          {confirmarEncerrar && (
+            <div className="m-1 rounded-lg border border-orange-200 bg-white p-3">
+              <p className="text-sm font-bold text-gray-900">Encerrar a pausa programada?</p>
+              <p className="mt-0.5 text-xs text-gray-600">
+                {confirmarEncerrar === 'aberto' ? 'A loja abre agora para os clientes.' : 'A loja volta a abrir e fechar pelo horário a partir de agora.'}
+              </p>
+              <div className="mt-2 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmarEncerrar(null)}
+                  className="h-10 flex-1 rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-700 hover:bg-gray-50"
+                >
+                  Manter a pausa
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => escolher(confirmarEncerrar)}
+                  disabled={ocupado}
+                  className="h-10 flex-1 rounded-lg bg-[#7c3aed] text-sm font-black text-white hover:bg-[#6d28d9] disabled:opacity-60"
+                >
+                  {salvando === confirmarEncerrar ? <i className="fas fa-spinner fa-spin" aria-hidden="true" /> : 'Encerrar pausa'}
+                </button>
+              </div>
+            </div>
+          )}
           {/* Seguir o horário */}
           <button
             type="button"
             role="menuitem"
-            onClick={() => escolher('auto')}
+            onClick={() => escolherOuConfirmar('auto')}
             disabled={ocupado}
             className={`w-full flex items-start gap-3 rounded-lg px-3 py-2.5 text-left disabled:opacity-60 ${modoAtual === 'auto' ? 'bg-[#7c3aed]/10' : 'hover:bg-gray-50'}`}
           >
@@ -102,7 +153,8 @@ export default function StatusLojaMenu({ statusLoja, modo, horarios, onAlterar }
             {modoAtual === 'auto' && <i className="fas fa-check mt-1 text-[#7c3aed] text-xs" aria-label="Atual" />}
           </button>
 
-          {/* Pausar: três durações numa linha; volta sozinha */}
+          {/* Pausar: três durações numa linha; volta sozinha. Na pausa programada não cabe outra pausa */}
+          {!programada && (
           <div className="flex items-start gap-3 rounded-lg px-3 py-2.5">
             <i className="fas fa-pause mt-0.5 w-4 text-center text-gray-600" aria-hidden="true" />
             <span className="flex-1 min-w-0">
@@ -124,6 +176,7 @@ export default function StatusLojaMenu({ statusLoja, modo, horarios, onAlterar }
               </span>
             </span>
           </div>
+          )}
 
           {/* Fechar até eu abrir: não volta sozinha, então pede confirmação */}
           {confirmarFechar ? (
@@ -170,7 +223,7 @@ export default function StatusLojaMenu({ statusLoja, modo, horarios, onAlterar }
             <button
               type="button"
               role="menuitem"
-              onClick={() => escolher('aberto')}
+              onClick={() => escolherOuConfirmar('aberto')}
               disabled={ocupado}
               className="w-full flex items-start gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-gray-50 disabled:opacity-60"
             >
