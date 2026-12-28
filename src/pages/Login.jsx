@@ -206,7 +206,7 @@ export default function Login() {
     </div>
     <div>
       <h2 className="m-0 mb-1.5"><NomeNexfood className="block h-[22px] w-[164px] text-gray-900" /></h2>
-      <p className="text-gray-500 text-sm font-medium">Tecnologia para Delivery</p>
+      <p className="text-gray-600 text-sm font-medium">Tecnologia para Delivery</p>
     </div>
   </div>
 
@@ -240,7 +240,7 @@ export default function Login() {
       },
       {
         icon: 'fa-whatsapp fab',
-        title: 'NexBot WhatsApp',
+        title: 'WhatsApp automático',
         desc: 'Notifica o cliente automaticamente a cada mudança de status.',
         colors: 'bg-green-50 border-green-200 text-green-600'
       },
@@ -259,7 +259,7 @@ export default function Login() {
           </div>
           <div>
             <h4 className="font-semibold text-gray-900 text-sm">{item.title}</h4>
-            <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">{item.desc}</p>
+            <p className="text-xs text-gray-600 mt-0.5 leading-relaxed">{item.desc}</p>
           </div>
         </li>
       )
@@ -282,7 +282,7 @@ export default function Login() {
               </div>
               <div>
                 <h2 className="text-gray-900 text-2xl font-bold">NEXFOOD</h2>
-                <p className="text-gray-500 text-xs font-medium">Gestão de Pedidos</p>
+                <p className="text-gray-600 text-xs font-medium">Gestão de Pedidos</p>
               </div>
             </div>
 
@@ -304,7 +304,7 @@ export default function Login() {
                       <i className="fas fa-lock text-red-500 text-3xl"></i>
                     </div>
                     <h2 className="text-xl font-bold text-gray-900 mb-2">Acesso Suspenso</h2>
-                    <p className="text-gray-500 text-sm mb-6 leading-relaxed">
+                    <p className="text-gray-600 text-sm mb-6 leading-relaxed">
                       Sua assinatura não está ativa. Regularize pelo sistema ou fale com o suporte.
                     </p>
                     <div className="space-y-3">
@@ -321,14 +321,14 @@ export default function Login() {
                         href="https://wa.me/5511968337522?text=Olá, minha conta NexFood está suspensa e preciso de ajuda."
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-full py-3 bg-green-500 hover:bg-green-600 text-white font-bold rounded-lg flex items-center justify-center gap-2 transition-colors"
+                        className="w-full py-3 bg-green-700 hover:bg-green-800 text-white font-bold rounded-lg flex items-center justify-center gap-2 transition-colors"
                       >
                         <i className="fab fa-whatsapp text-xl"></i>
                         Falar com Suporte
                       </a>
                       <button
                         onClick={() => setState({ loading: false, success: false, error: '' })}
-                        className="w-full py-2 text-sm text-gray-500 hover:text-gray-700"
+                        className="w-full py-2 text-sm text-gray-600 hover:text-gray-700"
                       >
                         Voltar
                       </button>
@@ -370,7 +370,7 @@ export default function Login() {
                     Telefone
                   </label>
                   <div className="relative">
-                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">
                       <i className="fas fa-mobile-alt text-lg"></i>
                     </div>
                     <input
@@ -385,7 +385,7 @@ export default function Login() {
                       aria-describedby={state.error ? errorId : undefined}
                       autoComplete="tel"
                       required
-                      className="w-full h-14 pl-12 pr-4 rounded-lg bg-gray-50 border-2 border-gray-200 text-gray-900 placeholder:text-gray-400 
+                      className="w-full h-14 pl-12 pr-4 rounded-lg bg-gray-50 border-2 border-gray-200 text-gray-900 placeholder:text-gray-500 
                         focus:bg-white focus:border-[#7c3aed] focus:ring-4 focus:ring-purple-100 
                         outline-none transition-all text-base
                         hover:border-gray-300"
@@ -412,7 +412,7 @@ export default function Login() {
                   </div>
                   
                   <div className="relative">
-                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">
                       <i className="fas fa-lock text-lg"></i>
                     </div>
                     <input
@@ -425,7 +425,7 @@ export default function Login() {
                       aria-describedby={state.error ? errorId : undefined}
                       autoComplete="current-password"
                       required
-                      className="w-full h-14 pl-12 pr-14 rounded-lg bg-gray-50 border-2 border-gray-200 text-gray-900 placeholder:text-gray-400 
+                      className="w-full h-14 pl-12 pr-14 rounded-lg bg-gray-50 border-2 border-gray-200 text-gray-900 placeholder:text-gray-500 
                         focus:bg-white focus:border-[#7c3aed] focus:ring-4 focus:ring-purple-100 
                         outline-none transition-all text-base
                         hover:border-gray-300"
@@ -434,7 +434,7 @@ export default function Login() {
                       type="button"
                       onClick={togglePasswordVisibility}
                       aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-2 rounded-lg hover:bg-gray-100 transition focus:outline-none focus:ring-2 focus:ring-[#7c3aed]/50"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-800 p-2 rounded-lg hover:bg-gray-100 transition focus:outline-none focus:ring-2 focus:ring-[#7c3aed]/50"
                     >
                       <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'} text-base`}></i>
                     </button>
@@ -492,7 +492,7 @@ export default function Login() {
 
               {/* Footer */}
               <div className="pt-6 mt-6 text-center border-t border-gray-200">
-                <p className="text-gray-500 text-sm mb-2">Ainda não tem uma conta?</p>
+                <p className="text-gray-600 text-sm mb-2">Ainda não tem uma conta?</p>
                 
                 {/* Link modificado para WhatsApp */}
                 <a 
@@ -511,7 +511,7 @@ export default function Login() {
           
           {/* Copyright */}
           <div className="text-center mt-8">
-            <div className="inline-flex items-center gap-3 text-gray-400 text-xs bg-white border border-gray-200 px-4 py-3 rounded-lg">
+            <div className="inline-flex items-center gap-3 text-gray-500 text-xs bg-white border border-gray-200 px-4 py-3 rounded-lg">
               <i className="fas fa-shield-alt text-emerald-500"></i>
               <span>&copy; 2024 NexFood • Desenvolvido por Nadin Garcia</span>
             </div>

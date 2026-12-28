@@ -7,7 +7,7 @@ const PAINEL = 'https://painel.nexfood.app/'
 const SUPORTE = 'https://wa.me/5511968337522?text=' + encodeURIComponent('Olá, preciso de ajuda com o Gestor de Pedidos NexFood.')
 
 const base = 'w-full flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] font-semibold leading-tight transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7c3aed]/40'
-const normal = `${base} text-gray-500 hover:bg-gray-100 hover:text-gray-900`
+const normal = `${base} text-gray-600 hover:bg-gray-100 hover:text-gray-900`
 const ativo = `${base} bg-[#7c3aed]/10 text-[#6d28d9]`
 
 function Item({ icon, label, title, active = false, href, onClick, buttonRef, ...rest }) {
@@ -22,7 +22,7 @@ function Item({ icon, label, title, active = false, href, onClick, buttonRef, ..
       <a href={href} target="_blank" rel="noopener noreferrer" className={`${normal} relative`} title={`${title} (abre no navegador)`}>
         {conteudo}
         {/* Sinal de que sai do gestor e abre o navegador */}
-        <i className="fas fa-arrow-up-right-from-square absolute right-2 top-2 text-[9px] text-gray-400" aria-hidden="true" />
+        <i className="fas fa-arrow-up-right-from-square absolute right-2 top-2 text-[9px] text-gray-500" aria-hidden="true" />
       </a>
     )
   }

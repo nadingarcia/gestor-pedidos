@@ -136,7 +136,7 @@ export function ClusterFloatingCard({ cluster, pedidos, onAdvanceCluster, onOrde
                     <span
                       className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${
                         pedido.status === 'Em preparação'
-                          ? 'bg-orange-100 text-orange-600'
+                          ? 'bg-orange-100 text-orange-800'
                           : 'bg-gray-200 text-gray-600'
                       }`}
                     >
@@ -148,7 +148,7 @@ export function ClusterFloatingCard({ cluster, pedidos, onAdvanceCluster, onOrde
                     <p className="text-xs font-semibold text-gray-800 truncate">
                       {pedido.cliente?.nome || 'Consumidor'}
                     </p>
-                    <p className="text-[10px] text-gray-500 truncate mt-0.5">
+                    <p className="text-[10px] text-gray-600 truncate mt-0.5">
                       {pedido.enderecoEntrega?.rua}, {pedido.enderecoEntrega?.numero}
                     </p>
                   </div>
@@ -176,7 +176,7 @@ export function ClusterFloatingCard({ cluster, pedidos, onAdvanceCluster, onOrde
                 <button
                   type="button"
                   onClick={() => setPosition({ x: 0, y: 0 })}
-                  className="text-[9px] text-gray-400 hover:text-gray-600 underline"
+                  className="text-[9px] text-gray-500 hover:text-gray-800 underline"
                 >
                   Resetar posição da janela
                 </button>

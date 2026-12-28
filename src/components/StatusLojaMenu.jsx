@@ -88,7 +88,7 @@ export default function StatusLojaMenu({ statusLoja, modo, horarios, onAlterar }
         <span className={`w-2 h-2 rounded-full ${cor.dot}`} aria-hidden="true" />
         <span aria-live="polite">{rotuloStatusLoja(statusLoja)}</span>
         {statusLoja?.manual && estado !== 'pausada' && (
-          <span className="text-[11px] font-bold uppercase tracking-wide opacity-80">manual</span>
+          <span className="text-[11px] font-bold uppercase tracking-wide">manual</span>
         )}
         <i className={`fas fa-chevron-down text-[10px] transition-transform ${aberto ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
@@ -98,7 +98,7 @@ export default function StatusLojaMenu({ statusLoja, modo, horarios, onAlterar }
           role="menu"
           className="absolute left-0 top-full mt-2 w-80 rounded-xl border border-gray-200 bg-white p-1.5 shadow-xl z-50"
         >
-          <p className="px-3 pt-2 pb-1.5 text-[11px] font-bold uppercase tracking-wide text-gray-400">
+          <p className="px-3 pt-2 pb-1.5 text-[11px] font-bold uppercase tracking-wide text-gray-500">
             Como os clientes veem a loja
           </p>
           {programada && (

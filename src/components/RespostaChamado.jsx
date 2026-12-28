@@ -71,7 +71,7 @@ export function RespostaChamado({ recado, numero, onEnviar, onComecar }) {
         type="button"
         onClick={enviar}
         disabled={!texto.trim() || enviando}
-        className="mt-2 w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-200 disabled:cursor-not-allowed disabled:bg-gray-300"
+        className="mt-2 w-full rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800 focus:outline-none focus:ring-4 focus:ring-emerald-200 disabled:cursor-not-allowed disabled:bg-gray-300"
       >
         {enviando ? 'Enviando…' : 'Enviar ao cliente pelo WhatsApp'}
       </button>

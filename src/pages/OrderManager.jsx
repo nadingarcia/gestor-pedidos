@@ -342,7 +342,7 @@ const getPrintStatusInfo = (printStatus) => {
       label: 'Não impresso',
       shortLabel: 'NÃO IMP.',
       icon: 'fa-print',
-      className: 'bg-gray-50 border-gray-200 text-gray-500',
+      className: 'bg-gray-50 border-gray-200 text-gray-600',
     },
     printed_auto: {
       label: 'Impresso automaticamente',
@@ -2348,12 +2348,12 @@ const handlePrintBagLabels = useCallback(
                         )}
                       </span>
                     ) : lastUpdated && !isFromCache ? (
-                      <span className="text-xs text-gray-400 hidden lg:inline">
+                      <span className="text-xs text-gray-500 hidden lg:inline">
                         {statusLoja ? '· ' : ''}Atualizado há <TempoDesde desde={lastUpdated} />s
                       </span>
                     ) : null}
                     {isFromCache && (
-                      <span className="text-xs text-amber-600 hidden lg:inline">
+                      <span className="text-xs text-amber-800 hidden lg:inline">
                         · Sincronizando...
                       </span>
                     )}
@@ -2387,13 +2387,13 @@ const handlePrintBagLabels = useCallback(
                   aria-label="Buscar pedidos (atalho: tecla /)"
                 />
                 <i
-                  className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"
+                  className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm"
                   aria-hidden="true"
                 ></i>
                 {/* Mostra o atalho enquanto o campo está vazio e sem foco */}
                 {!searchQuery && (
                   <kbd
-                    className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-gray-300 bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-none text-gray-500 shadow-sm peer-focus:hidden"
+                    className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-gray-300 bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-none text-gray-600 shadow-sm peer-focus:hidden"
                     aria-hidden="true"
                   >
                     /
@@ -2402,7 +2402,7 @@ const handlePrintBagLabels = useCallback(
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-800"
                     aria-label="Limpar busca"
                   >
                     <i className="fas fa-times text-sm" aria-hidden="true"></i>
@@ -2441,7 +2441,7 @@ const handlePrintBagLabels = useCallback(
               {pedidosRecusados.length > 0 && (
                 <button
                   onClick={() => setSelectedOrder(pedidosRecusados[0])}
-                  className="hidden md:flex items-center gap-2 px-3 py-2 bg-red-50 border-2 border-red-300 rounded-lg text-red-700 hover:bg-red-100 transition-colors animate-pulse"
+                  className="hidden md:flex items-center gap-2 px-3 py-2 bg-red-50 border-2 border-red-300 rounded-lg text-red-700 hover:bg-red-100 transition-colors animate-brilho"
                   aria-label={`${pedidosRecusados.length} pagamento${pedidosRecusados.length > 1 ? 's' : ''} Pix recusado${pedidosRecusados.length > 1 ? 's' : ''}. Clique para ver.`}
                 >
                   <i className="fas fa-exclamation-triangle" aria-hidden="true"></i>
@@ -2468,7 +2468,7 @@ const handlePrintBagLabels = useCallback(
               {/* Faturamento do dia */}
               <div className="hidden md:flex flex-col items-end px-2 xl:px-4 shrink-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs text-gray-500 uppercase tracking-wide font-semibold">
+                  <span className="text-xs text-gray-600 uppercase tracking-wide font-semibold">
                     <span className="xl:hidden">Entregues</span><span className="hidden xl:inline">Faturamento (Entregues)</span>
                   </span>
                   <button
@@ -2477,7 +2477,7 @@ const handlePrintBagLabels = useCallback(
                       setShowFaturamento(next)
                       localStorage.setItem('showFaturamento', String(next))
                     }}
-                    className="text-gray-400 hover:text-gray-600 transition-colors focus:outline-none"
+                    className="text-gray-500 hover:text-gray-800 transition-colors focus:outline-none"
                     aria-label={showFaturamento ? 'Ocultar faturamento' : 'Mostrar faturamento'}
                     title={showFaturamento ? 'Ocultar' : 'Mostrar'}
                     type="button"
@@ -2486,7 +2486,7 @@ const handlePrintBagLabels = useCallback(
 
                   </button>
                 </div>
-                <span className="text-xl font-bold text-emerald-600 tabular-nums tracking-wide">
+                <span className="text-xl font-bold text-emerald-700 tabular-nums tracking-wide">
                   {showFaturamento ? formatCurrency(totalDia) : '•••••'}
                 </span>
               </div>
@@ -2509,13 +2509,13 @@ const handlePrintBagLabels = useCallback(
                 aria-label="Buscar pedidos"
               />
               <i
-                className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"
+                className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm"
                 aria-hidden="true"
               ></i>
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-800"
                   aria-label="Limpar busca"
                 >
                   <i className="fas fa-times text-sm" aria-hidden="true"></i>
@@ -2576,7 +2576,7 @@ const handlePrintBagLabels = useCallback(
                         ativa
                           ? 'border-gray-900 bg-gray-900 text-white'
                           : chamando
-                          ? 'border-violet-500 bg-violet-600 text-white animate-pulse'
+                          ? 'border-violet-500 bg-violet-700 text-white animate-brilho'
                           : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-100'
                       }`}
                     >
@@ -2754,7 +2754,7 @@ const handlePrintBagLabels = useCallback(
               <div className="flex items-center justify-between p-4 rounded-lg bg-gray-50 border border-gray-200">
                 <div>
                   <p className="text-sm text-gray-900 font-medium">Aceitar pedidos automaticamente</p>
-                  <p className="text-xs text-gray-500">Novos pedidos entram direto em preparação</p>
+                  <p className="text-xs text-gray-600">Novos pedidos entram direto em preparação</p>
                 </div>
                 <Switch
                   checked={settings.aceitarAutomatico}
@@ -2765,7 +2765,7 @@ const handlePrintBagLabels = useCallback(
 
               <div className="p-4 rounded-lg bg-gray-50 border border-gray-200">
                 <label htmlFor="nome-computador" className="text-sm text-gray-900 font-medium">Nome deste computador</label>
-                <p className="text-xs text-gray-500 mb-2">Aparece no celular, para saber qual Gestor está ligado</p>
+                <p className="text-xs text-gray-600 mb-2">Aparece no celular, para saber qual Gestor está ligado</p>
                 <input
                   id="nome-computador"
                   type="text"
@@ -2781,7 +2781,7 @@ const handlePrintBagLabels = useCallback(
               <div className="flex items-center justify-between p-4 rounded-lg bg-gray-50 border border-gray-200">
                 <div>
                   <p className="text-sm text-gray-900 font-medium">Aviso do sistema</p>
-                  <p className="text-xs text-gray-500">Mostra notificação quando chegar pedido</p>
+                  <p className="text-xs text-gray-600">Mostra notificação quando chegar pedido</p>
                 </div>
                 <Switch checked={settings.notificacoesPush} onChange={handleToggleNotification} ariaLabel="Ativar notificações push" />
               </div>
@@ -2789,7 +2789,7 @@ const handlePrintBagLabels = useCallback(
               <div className="flex items-center justify-between p-4 rounded-lg bg-gray-50 border border-gray-200">
                 <div>
                   <p className="text-sm text-gray-900 font-medium">Som ao receber pedido</p>
-                  <p className="text-xs text-gray-500">Toca alerta sonoro para novos pedidos</p>
+                  <p className="text-xs text-gray-600">Toca alerta sonoro para novos pedidos</p>
                 </div>
                 <Switch
                   checked={settings.somNotificacao}
@@ -2818,8 +2818,8 @@ const handlePrintBagLabels = useCallback(
               {/* Estilo do cupom */}
               <div className="rounded-lg border border-gray-200 overflow-hidden">
                 <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-200">
-                  <p className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
-                    <i className="fas fa-text-height text-gray-400" aria-hidden="true"></i>
+                  <p className="text-xs font-bold text-gray-600 uppercase tracking-wider flex items-center gap-1.5">
+                    <i className="fas fa-text-height text-gray-500" aria-hidden="true"></i>
                     Estilo do Cupom
                   </p>
                 </div>
@@ -2846,7 +2846,7 @@ const handlePrintBagLabels = useCallback(
                           <span className="block font-bold leading-tight" style={{ fontFamily: 'Courier New, monospace', fontSize: size }}>
                             {label}
                           </span>
-                          <span className={`block text-[10px] mt-0.5 ${settings.fonteTamanho === size ? 'text-purple-200' : 'text-gray-400'}`}>
+                          <span className={`block text-[10px] mt-0.5 ${settings.fonteTamanho === size ? 'text-white' : 'text-gray-500'}`}>
                             {size}px
                           </span>
                         </button>
@@ -2857,7 +2857,7 @@ const handlePrintBagLabels = useCallback(
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-sm text-gray-900 font-medium">Negrito</p>
-                      <p className="text-xs text-gray-500">Letras mais fortes e marcadas</p>
+                      <p className="text-xs text-gray-600">Letras mais fortes e marcadas</p>
                     </div>
                     <Switch
                       checked={settings.negritar}
@@ -2870,10 +2870,10 @@ const handlePrintBagLabels = useCallback(
                     onClick={() => handlePrint(PEDIDO_TESTE_IMPRESSAO)}
                     disabled={printingOrderIds.has(PEDIDO_TESTE_IMPRESSAO._id)}
                     type="button"
-                    className="w-full py-2.5 rounded-lg border border-dashed border-gray-300 text-sm text-gray-500 hover:text-gray-700 hover:border-gray-400 hover:bg-gray-50 transition-all font-medium flex items-center justify-center gap-2 disabled:cursor-wait disabled:opacity-60"
+                    className="w-full py-2.5 rounded-lg border border-dashed border-gray-300 text-sm text-gray-600 hover:text-gray-700 hover:border-gray-400 hover:bg-gray-50 transition-all font-medium flex items-center justify-center gap-2 disabled:cursor-wait disabled:opacity-60"
                   >
                     <i
-                      className={`fas ${printingOrderIds.has(PEDIDO_TESTE_IMPRESSAO._id) ? 'fa-spinner fa-spin' : 'fa-print'} text-gray-400`}
+                      className={`fas ${printingOrderIds.has(PEDIDO_TESTE_IMPRESSAO._id) ? 'fa-spinner fa-spin' : 'fa-print'} text-gray-500`}
                       aria-hidden="true"
                     ></i>
                     {printingOrderIds.has(PEDIDO_TESTE_IMPRESSAO._id)
@@ -2883,7 +2883,7 @@ const handlePrintBagLabels = useCallback(
                   <div className="flex items-center justify-between p-4 rounded-lg bg-gray-50 border border-gray-200">
                     <div>
                       <p className="text-sm text-gray-900 font-medium">Etiquetas de Sacola</p>
-                      <p className="text-xs text-gray-500">Exibe botão para imprimir etiquetas por sacola</p>
+                      <p className="text-xs text-gray-600">Exibe botão para imprimir etiquetas por sacola</p>
                     </div>
                     <Switch
                       checked={settings.usarEtiquetasSacola}
@@ -2933,7 +2933,7 @@ const handlePrintBagLabels = useCallback(
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-sm text-gray-900 font-bold">Agrupar por Distância</span>
-                    <span className="text-xs bg-blue-500 text-white px-2 py-0.5 rounded-full font-bold">BETA</span>
+                    <span className="text-xs bg-blue-700 text-white px-2 py-0.5 rounded-full font-bold">BETA</span>
                   </div>
                   <p className="text-xs text-gray-600">Destaca pedidos próximos para otimizar rotas</p>
                 </div>
@@ -2950,7 +2950,7 @@ const handlePrintBagLabels = useCallback(
                     <div className="flex justify-between items-center mb-3">
                       <div>
                         <span className="text-sm font-bold text-gray-900 block">Raio de Proximidade</span>
-                        <span className="text-xs text-gray-500">Até quantos km considera próximo?</span>
+                        <span className="text-xs text-gray-600">Até quantos km considera próximo?</span>
                       </div>
                       <span className="text-lg font-black text-blue-600 bg-blue-50 px-3 py-1 rounded-lg border-2 border-blue-300">
                         {settings.raioCluster}km
@@ -2963,7 +2963,7 @@ const handlePrintBagLabels = useCallback(
                       className="w-full h-2 bg-gradient-to-r from-blue-200 to-blue-400 rounded-lg appearance-none cursor-pointer slider-blue"
                       aria-label={`Raio: ${settings.raioCluster}km`}
                     />
-                    <div className="flex justify-between text-xs text-gray-500 mt-2 font-medium">
+                    <div className="flex justify-between text-xs text-gray-600 mt-2 font-medium">
                       <span>0.5km Restrito</span><span>10km Amplo</span>
                     </div>
                   </div>
@@ -2974,7 +2974,7 @@ const handlePrintBagLabels = useCallback(
                         <span className="text-sm font-bold text-gray-900 block">
                           <i className="fas fa-shopping-bag text-blue-500 mr-1"></i>Capacidade da Entrega
                         </span>
-                        <span className="text-xs text-gray-500">Quantos pedidos o motoboy leva?</span>
+                        <span className="text-xs text-gray-600">Quantos pedidos o motoboy leva?</span>
                       </div>
                       <span className="text-sm font-black text-blue-700 bg-blue-100 px-2 py-1 rounded border border-blue-200">
                         {settings.capacidadeEntrega} un.
@@ -2987,7 +2987,7 @@ const handlePrintBagLabels = useCallback(
                       className="w-full h-2 bg-gradient-to-r from-blue-200 to-blue-400 rounded-lg appearance-none cursor-pointer slider-blue"
                       aria-label={`Capacidade: ${settings.capacidadeEntrega} pedidos`}
                     />
-                    <div className="flex justify-between text-xs text-gray-400 mt-2 font-medium">
+                    <div className="flex justify-between text-xs text-gray-500 mt-2 font-medium">
                       <span>2 (Mínimo)</span><span>8 (Mochila Cheia)</span>
                     </div>
                   </div>
@@ -2998,7 +2998,7 @@ const handlePrintBagLabels = useCallback(
                         <span className="text-sm font-bold text-gray-900 block">
                           <i className="fas fa-hourglass-half text-blue-500 mr-1"></i>Janela de Agrupamento
                         </span>
-                        <span className="text-xs text-gray-500">Espera máx. do 1º pedido</span>
+                        <span className="text-xs text-gray-600">Espera máx. do 1º pedido</span>
                       </div>
                       <span className="text-sm font-black text-blue-700 bg-blue-100 px-2 py-1 rounded border border-blue-200">
                         {settings.tempoJanela} min
@@ -3011,10 +3011,10 @@ const handlePrintBagLabels = useCallback(
                       className="w-full h-2 bg-gradient-to-r from-blue-200 to-blue-400 rounded-lg appearance-none cursor-pointer slider-blue"
                       aria-label={`Janela: ${settings.tempoJanela} minutos`}
                     />
-                    <div className="flex justify-between text-xs text-gray-400 mt-2 font-medium">
+                    <div className="flex justify-between text-xs text-gray-500 mt-2 font-medium">
                       <span>10min (Rápido)</span><span>60min (Econômico)</span>
                     </div>
-                    <p className="mt-2 text-xs text-orange-600 bg-orange-50 p-2 rounded border border-orange-100">
+                    <p className="mt-2 text-xs text-orange-800 bg-orange-50 p-2 rounded border border-orange-100">
                       <i className="fas fa-exclamation-circle mr-1"></i>
                       Pedidos antigos não esperarão mais que {settings.tempoJanela} min para sair.
                     </p>
@@ -3032,7 +3032,7 @@ const handlePrintBagLabels = useCallback(
                       placeholder="Ex: Av. Paulista, 1578, São Paulo, SP"
                       className="w-full px-4 py-2.5 rounded-lg bg-gray-50 border border-gray-300 text-sm focus:border-[#7c3aed] focus:ring-2 focus:ring-[#7c3aed]/20 focus:outline-none"
                     />
-                    <p className="text-xs text-gray-500">Usado como ponto de partida nas rotas</p>
+                    <p className="text-xs text-gray-600">Usado como ponto de partida nas rotas</p>
                   </div>
                 </>
               )}
@@ -3048,12 +3048,12 @@ const handlePrintBagLabels = useCallback(
                   <h4 className="mb-1.5">
                     <NomeNexfood className="mx-auto block h-[14px] w-[105px] text-gray-900" />
                   </h4>
-                  <p className="text-sm text-gray-500">by Nadin Garcia</p>
+                  <p className="text-sm text-gray-600">by Nadin Garcia</p>
                 </div>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between p-2 rounded bg-white border border-gray-100">
                     <span className="text-gray-600">Licença:</span>
-                    <span className="text-emerald-600 font-bold">NEX07</span>
+                    <span className="text-emerald-700 font-bold">NEX07</span>
                   </div>
                   <div className="flex justify-between p-2 rounded bg-white border border-gray-100">
                     <span className="text-gray-600">Versão:</span>
@@ -3079,7 +3079,7 @@ const handlePrintBagLabels = useCallback(
                     <i className="fas fa-store" aria-hidden="true"></i>
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold uppercase tracking-wide text-gray-500">
+                    <p className="text-xs font-bold uppercase tracking-wide text-gray-600">
                       Restaurante logado
                     </p>
                     <p className="font-bold text-gray-900 truncate">
@@ -3106,7 +3106,7 @@ const handlePrintBagLabels = useCallback(
 
               <button
                 onClick={() => setShowLogoutConfirm(true)}
-                className="w-full py-3 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 hover:text-red-700 font-bold transition-all uppercase tracking-wider text-sm"
+                className="w-full py-3 rounded-lg bg-red-50 hover:bg-red-100 border border-red-300 text-red-700 hover:text-red-800 font-bold transition-all uppercase tracking-wider text-sm"
                 type="button"
               >
                 <i className="fas fa-sign-out-alt mr-2" aria-hidden="true"></i>
@@ -3277,7 +3277,7 @@ const handlePrintBagLabels = useCallback(
               >
                 Agora não posso
               </button>
-              <p className="mt-3 text-xs text-gray-400">
+              <p className="mt-3 text-xs text-gray-500">
                 {chamadoComAviso
                   ? 'O aviso fica no cartão do pedido até alguém responder ou marcar como resolvido.'
                   : chamado.doNexBot ? 'Responda o cliente no WhatsApp da loja' : 'O dono recebe a confirmação no celular.'}
@@ -3496,7 +3496,7 @@ function InicializacaoAutomatica({ visivel }) {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm text-gray-900 font-medium">Iniciar com o computador</p>
-          <p className="text-xs text-gray-500">Abre o Gestor NexFood automaticamente ao entrar na sua conta do sistema.</p>
+          <p className="text-xs text-gray-600">Abre o Gestor NexFood automaticamente ao entrar na sua conta do sistema.</p>
         </div>
         <Switch
           checked={ativo === true}
@@ -3505,7 +3505,7 @@ function InicializacaoAutomatica({ visivel }) {
           ariaLabel="Iniciar o Gestor NexFood com o computador"
         />
       </div>
-      <p className="text-xs text-gray-500 mt-1" role="status">
+      <p className="text-xs text-gray-600 mt-1" role="status">
         {consultando ? 'Consultando...' : salvando ? 'Salvando...' : ativo === true ? 'Ativado neste computador.' : ativo === false ? 'Desativado neste computador.' : ''}
       </p>
       {erro && (
@@ -3549,9 +3549,9 @@ function KanbanColumn({
 
   const textColors = {
     purple: 'text-[#7c3aed]',
-    orange: 'text-orange-600',
-    blue: 'text-blue-600',
-    emerald: 'text-emerald-600',
+    orange: 'text-orange-700',
+    blue: 'text-blue-700',
+    emerald: 'text-emerald-700',
   }
 
   const borderColor = colorThemes[color]?.split(' ')[0] || ''
@@ -3662,7 +3662,7 @@ function KanbanColumn({
               {children}
             </div>
           ) : (
-            <div className="h-full flex flex-col items-center justify-center opacity-40">
+            <div className="h-full flex flex-col items-center justify-center text-gray-600">
               <i
                 className={`fas fa-${icon} text-3xl mb-2`}
                 aria-hidden="true"
@@ -3797,7 +3797,7 @@ function OrderCard({
           {highlightText(pedido.cliente?.nome || 'Consumidor')}
           {pedido.cliente?.totalPedidos > 1 && (
             <span
-              className="ml-1 text-[11px] text-emerald-600 font-bold"
+              className="ml-1 text-[11px] text-emerald-700 font-bold"
               title={`Cliente fiel — ${pedido.cliente.totalPedidos}º pedido`}
             >
               ★{pedido.cliente.totalPedidos}
@@ -3886,10 +3886,10 @@ function OrderCard({
       {mostrarEndereco && isDelivery(pedido) && pedido.enderecoEntrega && (
         <div className="flex items-start gap-1 min-w-0">
           <i
-            className="fas fa-map-marker-alt text-[10px] text-gray-400 mt-0.5 shrink-0"
+            className="fas fa-map-marker-alt text-[10px] text-gray-500 mt-0.5 shrink-0"
             aria-hidden="true"
           ></i>
-          <span className="text-xs text-gray-500 leading-tight truncate">
+          <span className="text-xs text-gray-600 leading-tight truncate">
             {pedido.enderecoEntrega.rua}, {pedido.enderecoEntrega.numero}
             {pedido.enderecoEntrega.complemento
               ? ` · ${pedido.enderecoEntrega.complemento}`
@@ -3978,7 +3978,7 @@ function OrderCard({
           </div>
         ))}
         {pedido.itens.length > 2 && (
-          <p className="text-[11px] font-semibold text-gray-500">
+          <p className="text-[11px] font-semibold text-gray-600">
             +{pedido.itens.length - 2}{' '}
             {pedido.itens.length - 2 === 1 ? 'item' : 'itens'}
           </p>
@@ -4000,7 +4000,7 @@ function OrderCard({
                 ? 'cursor-wait bg-violet-100 text-violet-700'
                 : printStatus?.status === 'failed'
                 ? 'bg-red-100 text-red-700 hover:bg-red-200 focus:ring-red-400/40'
-                : 'text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:ring-gray-400/40'
+                : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800 focus:ring-gray-400/40'
             }`}
             title={
               printStatus?.status === 'printing'
@@ -4264,7 +4264,7 @@ function OrderModal({
             {/* Código do entregador: sai na comanda; aqui é a reserva se a impressão falhar */}
             {codigoEntregador && isDelivery(currentPedido) && ['Recebido', 'Em preparação', 'Saiu para entrega'].includes(currentPedido.status) && !currentPedido.entregadorNome && (
               <span
-                className="ml-auto mr-3 inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs text-gray-500"
+                className="ml-auto mr-3 inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs text-gray-600"
                 title="Código que o motoboy digita no app. Já sai na comanda; passe a ele se a comanda não saiu."
               >
                 <i className="fas fa-motorcycle" aria-hidden="true"></i>
@@ -4317,7 +4317,7 @@ function OrderModal({
                 disabled={!hasPrev}
                 className={`flex items-center gap-2 px-4 py-2 rounded-lg font-bold text-sm transition-all focus:outline-none focus:ring-2 focus:ring-blue-400/40 ${
                   hasPrev
-                    ? 'bg-blue-500 text-white hover:bg-blue-600'
+                    ? 'bg-blue-600 text-white hover:bg-blue-700'
                     : 'bg-gray-200 text-gray-400 cursor-not-allowed'
                 }`}
                 aria-label="Pedido anterior do grupo"
@@ -4339,7 +4339,7 @@ function OrderModal({
                 disabled={!hasNext}
                 className={`flex items-center gap-2 px-4 py-2 rounded-lg font-bold text-sm transition-all focus:outline-none focus:ring-2 focus:ring-blue-400/40 ${
                   hasNext
-                    ? 'bg-blue-500 text-white hover:bg-blue-600'
+                    ? 'bg-blue-600 text-white hover:bg-blue-700'
                     : 'bg-gray-200 text-gray-400 cursor-not-allowed'
                 }`}
                 aria-label="Próximo pedido do grupo"
@@ -4364,7 +4364,7 @@ function OrderModal({
                     <p className="truncate font-bold text-gray-900">
                       {currentPedido.cliente?.nome || 'Consumidor'}
                     </p>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-gray-600">
                       {formatTelefone(currentPedido.cliente?.telefone) || 'Telefone não informado'}
                     </p>
                   </div>
@@ -4514,7 +4514,7 @@ function OrderModal({
                   <i className={`fas ${printInfo.icon}`} aria-hidden="true"></i>
                   <span>{printInfo.label}</span>
                   {printStatus?.lastPrintedAt && (
-                    <span className="ml-auto font-medium opacity-70">
+                    <span className="ml-auto font-medium">
                       {formatTime(printStatus.lastPrintedAt)}
                     </span>
                   )}
@@ -4582,7 +4582,7 @@ function OrderModal({
             <div className="flex shrink-0 items-center justify-between border-b border-gray-200 bg-white px-5 py-3">
               <div>
                 <h3 className="font-black text-gray-900">Itens do pedido</h3>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-gray-600">
                   {itemCount} {itemCount === 1 ? 'item' : 'itens'} em {(currentPedido.itens || []).length} {(currentPedido.itens || []).length === 1 ? 'produto' : 'produtos'}
                 </p>
               </div>
@@ -4616,7 +4616,7 @@ function OrderModal({
                       {item.complementos?.length > 0 && (
                         <div className="mt-2 rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-600">
                           {item.quantidade > 1 && (
-                            <span className="mr-1 text-[10px] font-black uppercase tracking-wide text-gray-400">
+                            <span className="mr-1 text-[10px] font-black uppercase tracking-wide text-gray-500">
                               Cada unidade:
                             </span>
                           )}
@@ -4669,9 +4669,9 @@ function Toast({ toast, onDismiss }) {
   }, [isPaused, toast.id, onDismiss])
 
   const styles = {
-    success: { bar: 'bg-emerald-500', box: 'bg-white border-emerald-300 text-emerald-900', icon: 'fa-check-circle text-emerald-500' },
+    success: { bar: 'bg-emerald-500', box: 'bg-white border-emerald-300 text-emerald-900', icon: 'fa-check-circle text-emerald-600' },
     error:   { bar: 'bg-red-500',     box: 'bg-white border-red-300 text-red-900',         icon: 'fa-times-circle text-red-500' },
-    warning: { bar: 'bg-yellow-400',  box: 'bg-white border-yellow-300 text-yellow-900',   icon: 'fa-exclamation-triangle text-yellow-500' },
+    warning: { bar: 'bg-yellow-400',  box: 'bg-white border-yellow-300 text-yellow-900',   icon: 'fa-exclamation-triangle text-amber-600' },
     info:    { bar: 'bg-blue-500',    box: 'bg-white border-blue-300 text-blue-900',        icon: 'fa-info-circle text-blue-500' },
   }
   const s = styles[toast.type] || styles.info
@@ -4740,15 +4740,15 @@ function OperationalAlertsBar({ alerts }) {
   if (!alerts.length) return null
 
   const styles = {
-    critical: 'bg-red-50 border-red-200 text-red-800 hover:bg-red-100',
-    warning: 'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100',
-    info: 'bg-blue-50 border-blue-200 text-blue-800 hover:bg-blue-100',
+    critical: 'bg-red-50 border-red-300 text-red-900 hover:bg-red-100',
+    warning: 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100',
+    info: 'bg-blue-50 border-blue-300 text-blue-900 hover:bg-blue-100',
   }
 
   return (
     <div className="border-t border-gray-100 bg-gray-50/80 px-4 py-2" role="status" aria-live="polite">
       <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
-        <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wide text-gray-500 shrink-0">
+        <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wide text-gray-600 shrink-0">
           <i className="fas fa-triangle-exclamation" aria-hidden="true" />
           Operação
         </span>
@@ -4758,7 +4758,7 @@ function OperationalAlertsBar({ alerts }) {
               <i className={`${alert.icon.includes('fa-brands') ? alert.icon : `fas ${alert.icon}`} text-xs`} aria-hidden="true" />
               <span className="font-black whitespace-nowrap">{alert.label}</span>
               {alert.detail && (
-                <span className="hidden md:inline max-w-[220px] truncate opacity-80">{alert.detail}</span>
+                <span className="hidden md:inline max-w-[220px] truncate font-medium">{alert.detail}</span>
               )}
             </>
           )
@@ -4858,13 +4858,13 @@ function ElectronBanner() {
           <h2 id="banner-desktop-titulo" className="text-sm font-bold text-gray-900">
             Use o Gestor instalado no computador
           </h2>
-          <p className="mt-0.5 text-xs text-gray-500">
+          <p className="mt-0.5 text-xs text-gray-600">
             No navegador, algumas funções ficam de fora.
           </p>
         </div>
         <button
           onClick={fechar}
-          className="-mr-1 -mt-1 rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-400/40"
+          className="-mr-1 -mt-1 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-400/40"
           aria-label="Fechar aviso por 7 dias"
           type="button"
         >
@@ -4899,15 +4899,15 @@ function ElectronBanner() {
         <button
           type="button"
           onClick={fechar}
-          className="rounded-lg px-3 py-2.5 text-sm font-semibold text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-400/40"
+          className="rounded-lg px-3 py-2.5 text-sm font-semibold text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-400/40"
         >
           Agora não
         </button>
       </div>
 
-      <p className="mt-2.5 text-[11px] leading-snug text-gray-400">
-        Se o Windows mostrar um aviso, clique em <strong className="font-semibold text-gray-500">Mais informações</strong> e
-        depois em <strong className="font-semibold text-gray-500">Executar mesmo assim</strong>.
+      <p className="mt-2.5 text-[11px] leading-snug text-gray-500">
+        Se o Windows mostrar um aviso, clique em <strong className="font-semibold text-gray-600">Mais informações</strong> e
+        depois em <strong className="font-semibold text-gray-600">Executar mesmo assim</strong>.
       </p>
     </aside>
   )
@@ -4939,11 +4939,11 @@ function AccordionSection({ id, icon, title, defaultOpen = false, children }) {
         aria-controls={id}
       >
         <span className="flex items-center gap-2 text-sm font-bold text-gray-600 uppercase tracking-wider">
-          <i className={`fas fa-${icon} text-gray-400`} aria-hidden="true"></i>
+          <i className={`fas fa-${icon} text-gray-500`} aria-hidden="true"></i>
           {title}
         </span>
         <i
-          className={`fas fa-chevron-down text-gray-400 text-xs transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+          className={`fas fa-chevron-down text-gray-500 text-xs transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
       </button>
@@ -5026,14 +5026,14 @@ function LogoutConfirmModal({ onConfirm, onClose }) {
                 <h3 id="logout-modal-title" className="text-base font-bold text-gray-900">
                   Encerrar sessão?
                 </h3>
-                <p className="text-xs font-medium text-gray-500">
+                <p className="text-xs font-medium text-gray-600">
                   Você precisará fazer login novamente para voltar ao gestor.
                 </p>
               </div>
             </div>
             <button
               onClick={onClose}
-              className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-400/40"
+              className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-400/40"
               aria-label="Cancelar encerramento de sessão"
               type="button"
             >
@@ -5097,14 +5097,14 @@ function ClearLocalDataModal({ onConfirm, onClose }) {
                 <h3 id="clear-data-modal-title" className="text-base font-bold text-gray-900">
                   Limpar cache e dados locais?
                 </h3>
-                <p className="text-xs font-medium text-gray-500">
+                <p className="text-xs font-medium text-gray-600">
                   Esta ação limpa as preferências salvas neste computador.
                 </p>
               </div>
             </div>
             <button
               onClick={onClose}
-              className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-400/40"
+              className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-400/40"
               aria-label="Cancelar limpeza de dados locais"
               type="button"
             >
@@ -5133,7 +5133,7 @@ function ClearLocalDataModal({ onConfirm, onClose }) {
           </button>
           <button
             onClick={onConfirm}
-            className="flex-[1.4] rounded-xl bg-amber-600 py-3 text-sm font-black text-white transition-colors hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+            className="flex-[1.4] rounded-xl bg-amber-700 py-3 text-sm font-black text-white transition-colors hover:bg-amber-800 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
             type="button"
           >
             Limpar dados
@@ -5188,9 +5188,9 @@ function BagCountModal({ pedido, onConfirm, onClose }) {
 
         {/* Body */}
         <div className="p-6 space-y-5">
-          <p className="text-sm text-gray-500 text-center leading-relaxed">
+          <p className="text-sm text-gray-600 text-center leading-relaxed">
             Quantas sacolas neste pedido?<br />
-            <span className="text-xs text-gray-400">Uma etiqueta impressa por sacola</span>
+            <span className="text-xs text-gray-500">Uma etiqueta impressa por sacola</span>
           </p>
 
           {/* Contador grande */}
@@ -5206,7 +5206,7 @@ function BagCountModal({ pedido, onConfirm, onClose }) {
               <span className="text-6xl font-black text-gray-900 leading-none tabular-nums">
                 {count}
               </span>
-              <span className="text-xs text-gray-400 mt-1">
+              <span className="text-xs text-gray-500 mt-1">
                 {count === 1 ? 'sacola' : 'sacolas'}
               </span>
             </div>
@@ -5242,7 +5242,7 @@ function BagCountModal({ pedido, onConfirm, onClose }) {
           <div className={`p-3 rounded-xl text-xs flex items-start gap-2 transition-all ${
             count > 1
               ? 'bg-purple-50 border border-purple-100 text-purple-700'
-              : 'bg-gray-50 border border-gray-200 text-gray-500'
+              : 'bg-gray-50 border border-gray-200 text-gray-600'
           }`}>
             <i className="fas fa-tag mt-0.5 shrink-0" aria-hidden="true"></i>
             <span>
@@ -5358,7 +5358,7 @@ function SlugInputModal({ onConfirm, onClose }) {
               autoComplete="off"
             />
             {erro && (
-              <p className="text-xs text-red-600 flex items-center gap-1">
+              <p className="text-xs text-red-700 flex items-center gap-1">
                 <i className="fas fa-exclamation-circle"></i> {erro}
               </p>
             )}
