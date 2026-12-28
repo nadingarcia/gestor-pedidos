@@ -14,12 +14,15 @@ import { prazoEntregaDaLoja, prazoDoPedido, situacaoDoPrazo } from '@utils/prazo
 import { useOrderClustering } from '@hooks/useOrderClustering'
 import { ClusterFloatingCard } from '../components/ClusterFloatingCard'
 import { useNexBotStatus } from '@hooks/useNexBotStatus'
+import { useFocusTrap } from '@hooks/useFocusTrap'
 import { apiFetch, API_PRINCIPAL, usandoServidorReserva, aoMudarServidor } from '../utils/apiFetch'
 import { resolverStatusLoja, proximaTrocaStatusLoja, abertaPeloHorario } from '../utils/statusLoja'
 import NavLateral from '../components/NavLateral'
 import StatusLojaMenu from '../components/StatusLojaMenu'
 import { conectarCanal } from '../utils/tempoReal'
 import { RespostaChamado } from '../components/RespostaChamado'
+import { ConectarWhatsappModal, FaixaWhatsappDesconectado } from '../components/ConectarWhatsapp'
+import { planoTemWhatsapp } from '../utils/whatsappLoja'
 import { getNomeComputador, getNomeDoSistema, salvarNomeComputador } from '../utils/gestorIdentidade'
 import { PEDIDO_TESTE_IMPRESSAO } from '../components/PedidoTeste'
 import packageInfo from '../../package.json'
@@ -439,65 +442,6 @@ function usePrazoDoPedido(pedido) {
   const prazo = prazoDoPedido(pedido, prazoEntrega)
   const criadoEm = new Date(pedido.createdAt).getTime()
   return { prazo, ...situacaoDoPrazo(criadoEm, prazo, Math.max(tick, criadoEm)) }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// HOOK: useFocusTrap
-// Prende o foco dentro de um container enquanto isActive=true.
-// WCAG 2.1 critério 2.4.3 (Focus Order) — obrigatório em modais.
-// Restaura o foco no elemento que estava ativo antes de abrir o modal.
-// ─────────────────────────────────────────────────────────────────────────────
-
-function useFocusTrap(isActive, onEscape) {
-  const containerRef = useRef(null)
-
-  useEffect(() => {
-    if (!isActive || !containerRef.current) return
-
-    const focusable = Array.from(
-      containerRef.current.querySelectorAll(
-        'button:not([disabled]), [href], input:not([disabled]), ' +
-          'select:not([disabled]), textarea:not([disabled]), ' +
-          '[tabindex]:not([tabindex="-1"])'
-      )
-    )
-    const first = focusable[0]
-    const last = focusable[focusable.length - 1]
-    const previouslyFocused = document.activeElement
-
-    // setTimeout 0 garante que o foco só mova após o DOM estar pintado
-    const focusTimer = setTimeout(() => first?.focus(), 0)
-
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        onEscape?.()
-        return
-      }
-      if (e.key !== 'Tab') return
-      if (e.shiftKey) {
-        if (document.activeElement === first) {
-          e.preventDefault()
-          last?.focus()
-        }
-      } else {
-        if (document.activeElement === last) {
-          e.preventDefault()
-          first?.focus()
-        }
-      }
-    }
-
-    document.addEventListener('keydown', handleKeyDown)
-
-    return () => {
-      clearTimeout(focusTimer)
-      document.removeEventListener('keydown', handleKeyDown)
-      // Devolve foco ao elemento que estava ativo antes de abrir o modal
-      previouslyFocused?.focus()
-    }
-  }, [isActive, onEscape])
-
-  return containerRef
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -966,6 +910,14 @@ export default function OrderManager() {
 
   const navigate = useNavigate()
   const nexBotStatus = useNexBotStatus({ canalLigado, sinal: sinalNexBot })
+  const conferirWhatsapp = useCallback(() => setSinalNexBot((n) => n + 1), [])
+  const [conectarWhatsappAberto, setConectarWhatsappAberto] = useState(false)
+  const fecharConectarWhatsapp = useCallback(() => {
+    setConectarWhatsappAberto(false)
+    conferirWhatsapp()
+  }, [conferirWhatsapp])
+  // Loja sem o WhatsApp automático no plano não tem o que conectar (o painel também não oferece)
+  const [semWhatsappNoPlano, setSemWhatsappNoPlano] = useState(false)
   const restaurantConfig = useRestaurantConfig()
   const { isOnline, wasOffline } = useOnlineStatus()
   const accountInfo = useMemo(() => {
@@ -1075,6 +1027,7 @@ useEffect(() => {
         if (!ativo) return
         setLojaInfo({ horarios: data.horariosFuncionamento || [], statusLoja: data.statusLoja || null })
         setPrazoEntrega(prazoEntregaDaLoja(data.tempoEntrega))
+        setSemWhatsappNoPlano(Boolean(data.assinatura) && !planoTemWhatsapp(data.assinatura))
       } catch { /* mantém o último status conhecido */ }
     }
     buscarLojaRef.current = buscar
@@ -2252,13 +2205,22 @@ const handlePrintBagLabels = useCallback(
       })
     }
 
-    if (nexBotStatus === 'offline') {
+    // Desconectado tem faixa própria, com o botão (ver FaixaWhatsappDesconectado)
+    if (isOnline && !semWhatsappNoPlano && nexBotStatus === 'reconectando') {
       alerts.push({
-        id: 'nexbot-offline',
+        id: 'whatsapp-reconectando',
+        severity: 'info',
+        icon: 'fa-brands fa-whatsapp',
+        label: 'WhatsApp reconectando',
+        detail: 'Volta sozinho em instantes',
+      })
+    } else if (isOnline && !semWhatsappNoPlano && nexBotStatus === 'sem-resposta') {
+      alerts.push({
+        id: 'whatsapp-sem-resposta',
         severity: 'warning',
         icon: 'fa-brands fa-whatsapp',
-        label: 'NexBot offline',
-        detail: 'Clientes sem WhatsApp automático',
+        label: 'WhatsApp sem resposta',
+        detail: 'Tentando de novo',
       })
     }
 
@@ -2279,6 +2241,7 @@ const handlePrintBagLabels = useCallback(
     pedidosPendentes,
     printFailure,
     nexBotStatus,
+    semWhatsappNoPlano,
     isOnline,
     isFromCache,
   ])
@@ -2528,7 +2491,7 @@ const handlePrintBagLabels = useCallback(
                 </span>
               </div>
 
-              {nexBotStatus === 'online' && <NexBotBadge status={nexBotStatus} />}
+              {nexBotStatus === 'online' && <WhatsappBadge />}
 
             </div>
           </div>
@@ -2578,6 +2541,10 @@ const handlePrintBagLabels = useCallback(
                 Retomar horário
               </button>
             </div>
+          )}
+
+          {isOnline && !semWhatsappNoPlano && nexBotStatus === 'offline' && (
+            <FaixaWhatsappDesconectado onConectar={() => setConectarWhatsappAberto(true)} />
           )}
 
           <OperationalAlertsBar alerts={operationalAlerts} />
@@ -3177,6 +3144,13 @@ const handlePrintBagLabels = useCallback(
             onResolverAviso={resolverAviso}
             onComecarResposta={(avisoId) => setChamadoMudoId(avisoId)}
             codigoEntregador={settings.appEntregador}
+          />
+        )}
+
+        {conectarWhatsappAberto && (
+          <ConectarWhatsappModal
+            onConectado={conferirWhatsapp}
+            onClose={fecharConectarWhatsapp}
           />
         )}
 
@@ -4807,26 +4781,20 @@ function OperationalAlertsBar({ alerts }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// NexBotBadge — indicador de status do WhatsApp bot
+// WhatsappBadge — WhatsApp da loja conectado (desconectado tem faixa própria)
 // ─────────────────────────────────────────────────────────────────────────────
 
-function NexBotBadge({ status }) {
-  const config = {
-    online:   { dot: 'bg-emerald-500',              text: 'WhatsApp Ativo',   ring: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
-    offline:  { dot: 'bg-gray-400',                 text: 'WhatsApp Offline', ring: 'border-gray-200 bg-gray-50 text-gray-500' },
-    checking: { dot: 'bg-yellow-400 animate-pulse', text: 'Verificando...',   ring: 'border-yellow-200 bg-yellow-50 text-yellow-600' },
-  }
-  const c = config[status] ?? config.checking
-
+function WhatsappBadge() {
   return (
     <div
-      className={`hidden md:flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-semibold ${c.ring}`}
+      className="hidden md:flex items-center gap-2 px-3 py-2 rounded-lg border border-emerald-200 bg-emerald-50 text-sm font-semibold text-emerald-700"
       role="status"
-      aria-label={`Status do WhatsApp: ${c.text}`}
+      aria-label="WhatsApp conectado"
+      title="WhatsApp conectado"
     >
-      <span className={`w-2 h-2 rounded-full ${c.dot}`} aria-hidden="true" />
+      <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
       <i className="fab fa-whatsapp" aria-hidden="true" />
-      <span className="hidden xl:inline">{c.text}</span>
+      <span className="hidden xl:inline">WhatsApp conectado</span>
     </div>
   )
 }

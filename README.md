@@ -13,7 +13,7 @@ Aplicativo desktop/web para operação de pedidos de restaurantes no ecossistema
 - Modal completo do pedido com itens, adicionais, observações, endereço e histórico operacional.
 - Separação de pedidos Pix pendentes/recusados para evitar produção antes da confirmação.
 - Cache local dos pedidos do dia para reduzir tela vazia e apoiar leitura durante instabilidade.
-- Indicadores de operação: pedidos atrasados, Pix recusado, NexBot offline, motoboys e modo cache.
+- Indicadores de operação: pedidos atrasados, Pix recusado, WhatsApp desconectado, motoboys e modo cache.
 
 ### Impressão
 
@@ -36,7 +36,7 @@ Aplicativo desktop/web para operação de pedidos de restaurantes no ecossistema
 
 ### NexBot e Notificações
 
-- Indicador de status do NexBot/WhatsApp.
+- WhatsApp desconectado: faixa com o botão "Conectar WhatsApp", que abre o QR Code no próprio Gestor (só conecta; desconectar é no painel).
 - Notificação ao cliente quando o pedido muda de status.
 - Notificações nativas do sistema operacional para novos pedidos.
 - Som de notificação com preload.
@@ -184,7 +184,7 @@ Base atual: `https://painel.nexfood.app/api`.
 - `PATCH /pedidos/:id/status`: atualiza status do pedido.
 - `GET /motoboy/fila?restauranteSlug=...`: lista motoboys disponíveis.
 - `POST /motoboy/atribuir-entrega`: atribui motoboy ao pedido.
-- `GET /bot/restaurant/status`: consulta status do NexBot.
+- `GET /restaurant/status`, `GET /restaurant/qr` e `POST /restaurant/connect` (NexBot): estado, QR Code e conexão do WhatsApp da loja da sessão.
 - `POST /bot/restaurant/order-status`: notifica cliente via WhatsApp/NexBot.
 
 As chamadas autenticadas usam `Authorization: Bearer {token}` via `src/utils/apiFetch.js`.
